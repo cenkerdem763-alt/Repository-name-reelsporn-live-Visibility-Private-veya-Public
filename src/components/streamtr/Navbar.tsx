@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, LogOut, Play, Search, UserCircle } from "lucide-react";
+import { ChevronDown, LogOut, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/contexts/AppContext";
 import {
@@ -64,15 +64,7 @@ export function Navbar() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-            <button
-              onClick={() => window.dispatchEvent(new Event("open-auth-prompt"))}
-              className="grid h-10 w-10 place-items-center rounded-md border border-primary/25 bg-primary/10 text-zinc-100 shadow-[0_12px_30px_rgba(255,23,77,0.14)] backdrop-blur transition hover:border-primary/60 hover:bg-primary hover:text-white"
-              aria-label="Giriş yap"
-            >
-              <UserCircle className="h-6 w-6" />
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
