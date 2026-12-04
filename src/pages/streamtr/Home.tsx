@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Eye, Heart, MoreVertical, Play, ThumbsUp } from "lucide-react";
-import { AuthPromptOverlay } from "@/components/streamtr/AuthPromptOverlay";
 import { ReelsFeed } from "@/components/streamtr/ReelsFeed";
 import { Seo } from "@/components/streamtr/Seo";
 import { ShareMenu } from "@/components/streamtr/ShareMenu";
@@ -14,8 +13,6 @@ import { formatCompactCount, getLikeCount, getViewCount } from "@/lib/engagement
 const WEEKLY_BEST_CHIP = "Haftanın En İyileri";
 const categoryChips = [WEEKLY_BEST_CHIP, "Türkçe Reels", "Amatör", "Trend Reels", "Yeni", "Popüler", "HD", "Kısa Video", "Model", "Koleksiyon"];
 const PAGE_SIZE = 24;
-const AUTH_PROMPT_DISMISSED_KEY = "reelsporn.authPromptDismissedUntil";
-const AUTH_PROMPT_DISMISS_MS = 1000 * 60 * 60 * 24 * 7;
 
 function normalizeChip(value: string) {
   return value.toLocaleLowerCase("tr");
@@ -168,14 +165,9 @@ function getPageNumbers(currentPage: number, totalPages: number) {
 }
 
 export default function Home() {
-  const { user } = useApp();
   const { data: titles = [] } = useAllTitles();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedChip, setSelectedChip] = useState(categoryChips[0]);
-  const [authPromptClosed, setAuthPromptClosed] = useState(() => {
-    const dismissedUntil = Number(localStorage.getItem(AUTH_PROMPT_DISMISSED_KEY) || 0);
-    return dismissedUntil > Date.now();
-  });
   const [failedArtworkIds, setFailedArtworkIds] = useState<Set<string>>(() => new Set());
   const visibleTitles = titles.filter((title) => !failedArtworkIds.has(title.id));
   const filteredTitles = getItemsForChip(visibleTitles, selectedChip);
@@ -223,11 +215,6 @@ export default function Home() {
         path="/"
       />
       <ReelsFeed items={visibleTitles} />
-      {!user && !authPromptClosed && (
-        <div className="hidden md:block">
-          <AuthPromptOverlay onClose={closeAuthPrompt} />
-        </div>
-      )}
       <main className="hidden min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_44%,#020202_100%)] pb-20 md:block">
       <section className="border-b border-primary/20 bg-[linear-gradient(180deg,rgba(255,23,77,0.18),rgba(12,12,12,0.98)_44%,rgba(3,3,3,1))] px-4 pb-5 pt-20 shadow-[0_18px_48px_rgba(0,0,0,0.34)] md:px-8">
         <div className="mx-auto max-w-[1480px]">
