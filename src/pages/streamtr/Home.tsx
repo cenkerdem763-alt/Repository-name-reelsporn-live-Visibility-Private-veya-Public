@@ -193,20 +193,6 @@ export default function Home() {
     });
   };
 
-  useEffect(() => {
-    const openPrompt = () => {
-      localStorage.removeItem(AUTH_PROMPT_DISMISSED_KEY);
-      setAuthPromptClosed(false);
-    };
-    window.addEventListener("open-auth-prompt", openPrompt);
-    return () => window.removeEventListener("open-auth-prompt", openPrompt);
-  }, []);
-
-  const closeAuthPrompt = () => {
-    localStorage.setItem(AUTH_PROMPT_DISMISSED_KEY, String(Date.now() + AUTH_PROMPT_DISMISS_MS));
-    setAuthPromptClosed(true);
-  };
-
   return (
     <>
       <Seo
