@@ -5,6 +5,7 @@ import { useApp } from "@/contexts/AppContext";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource } from "@/lib/playbackSource";
 import { StreamVideo } from "./StreamVideo";
+import { ProviderEmbedFrame } from "./ProviderEmbedFrame";
 
 type Category = "Tümü" | string;
 const glass = "border border-white/15 bg-black/45 shadow-[0_12px_34px_rgba(0,0,0,.22)] backdrop-blur-xl";
@@ -24,7 +25,7 @@ export function ReelsFeed({ items }: { items: Title[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<(HTMLElement|null)[]>([]);
   const groups = useMemo(()=>["Tümü",...new Set(items.flatMap(i=>i.genres).filter(Boolean))].slice(0,12),[items]);
-  const feed = useMemo(()=>items.filter(i=>category === "Tümü" || i.genres.includes(category)).filter(i=>Boolean(getDirectPlaybackSource(i))).slice(0,40),[items,category]);
+  const feed = useMemo(()=>items.filter(i=>category === "Tümü" || i.genres.includes(category)).filter(i=>Boolean(getDirectPlaybackSource(i) || i.videoUrl?.includes("eporner.com/embed/"))).slice(0,40),[items,category]);
   useEffect(()=>{setActive(0);setPaused(false);scrollRef.current?.scrollTo({top:0});},[category]);
   useEffect(()=>{
     const root=scrollRef.current;if(!root)return;
@@ -48,14 +49,15 @@ export function ReelsFeed({ items }: { items: Title[] }) {
       </div> : feed.map((item,index)=>{
         const selected=index===active;
         const src=getDirectPlaybackSource(item);
+        const isEmbed = Boolean(item.videoUrl?.includes("eporner.com/embed/"));
         const cover=item.backdrop||item.poster||"/placeholder.svg";
         const liked=likedTitles.includes(item.id),saved=favorites.includes(item.id);
         return <article key={item.id} ref={el=>{cardsRef.current[index]=el;}} data-index={index} className="relative h-[100dvh] snap-start snap-always overflow-hidden bg-[#050505]" aria-label={item.title}>
           <img src={cover} alt="" loading={index<2?"eager":"lazy"} className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-3xl" />
-          {!errors[item.id] && Math.abs(index-active)<=1 ? <StreamVideo key={item.id} src={src} poster={cover} active={selected && !sheet} muted={muted} paused={paused} onError={()=>setErrors(prev=>({...prev,[item.id]:true}))} className="absolute inset-0 h-full w-full object-contain" /> : errors[item.id] ? <div className="absolute inset-0 grid place-items-center px-10 text-center text-white/60"><span>Bu yayın şu anda oynatılamıyor.</span></div> : <img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" />}
-          <button type="button" aria-label={paused?"Videoyu oynat":"Videoyu duraklat"} className="absolute inset-0 z-10" onClick={()=>setPaused(p=>!p)} />
+          {isEmbed && selected ? <ProviderEmbedFrame src={item.videoUrl!} title={item.title} /> : !errors[item.id] && Math.abs(index-active)<=1 ? <StreamVideo key={item.id} src={src} poster={cover} active={selected && !sheet} muted={muted} paused={paused} onError={()=>setErrors(prev=>({...prev,[item.id]:true}))} className="absolute inset-0 h-full w-full object-contain" /> : errors[item.id] ? <div className="absolute inset-0 grid place-items-center px-10 text-center text-white/60"><span>Bu yayın şu anda oynatılamıyor.</span></div> : <img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" />}
+          {!isEmbed && <button type="button" aria-label={paused?"Videoyu oynat":"Videoyu duraklat"} className="absolute inset-0 z-10" onClick={()=>setPaused(p=>!p)} />}
           <div className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(180deg,rgba(0,0,0,.46),transparent_25%,transparent_49%,rgba(0,0,0,.86)_100%)]" />
-          {selected&&paused&&<div className="pointer-events-none absolute left-1/2 top-1/2 z-30 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/45 backdrop-blur-lg"><Play className="ml-1 h-9 w-9 fill-white" /></div>}
+          {selected&&!isEmbed&&paused&&<div className="pointer-events-none absolute left-1/2 top-1/2 z-30 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/45 backdrop-blur-lg"><Play className="ml-1 h-9 w-9 fill-white" /></div>}
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.3rem+env(safe-area-inset-bottom))] z-30 flex items-end justify-between gap-3 px-4">
             <div className="min-w-0 max-w-[calc(100%-5rem)] pb-2">
               <div className="mb-3 flex items-center gap-2"><span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold tracking-widest backdrop-blur-lg">18+ • HD</span><span className="text-xs text-white/70">{item.duration}</span></div>
