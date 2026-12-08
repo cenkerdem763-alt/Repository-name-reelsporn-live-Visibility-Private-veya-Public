@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ProviderEmbedFrame } from "@/components/streamtr/ProviderEmbedFrame";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, Eye, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -147,7 +148,7 @@ export default function Detail() {
         <section className="min-w-0">
           <div className="overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_18px_48px_rgba(0,0,0,0.26)]">
             <div className="relative aspect-video bg-black">
-              {videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
+              {videoSrc?.includes("eporner.com/embed/") ? <ProviderEmbedFrame src={videoSrc} title={item.title} /> : videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
             </div>
           </div>
 
