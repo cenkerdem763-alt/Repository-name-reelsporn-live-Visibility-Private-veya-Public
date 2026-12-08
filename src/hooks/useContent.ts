@@ -1,3 +1,4 @@
+import { fetchEpornerTitles } from "@/lib/eporner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -12,7 +13,8 @@ import {
 const hasSupabaseConfig = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
 const sourceChoice = import.meta.env.VITE_CONTENT_SOURCE || "iptv";
-const useLocalJson = sourceChoice !== "supabase" && sourceChoice !== "wordpress";
+const useEporner = sourceChoice === "eporner" || sourceChoice === "iptv";
+const useLocalJson = !useEporner && sourceChoice !== "supabase" && sourceChoice !== "wordpress";
 type ContentRowItem = Tables<"content_row_items"> & { titles: Tables<"titles"> | null };
 type TitleQueryOptions = { includeBroken?: boolean };
 
@@ -65,9 +67,10 @@ async function buildSupabaseRowsFromTitles() {
 export function useAllTitles(options: TitleQueryOptions = {}) {
   const includeBroken = options.includeBroken ?? false;
   return useQuery({
-    queryKey: ["titles", hasWordPressConfig ? "wordpress" : "supabase", includeBroken ? "all" : "playable"],
+    queryKey: ["titles", sourceChoice, includeBroken ? "all" : "playable"],
     queryFn: async (): Promise<Title[]> => {
       
+      if (useEporner) return withoutBrokenTitles(await fetchEpornerTitles(), includeBroken);
       if (useLocalJson) {
         return withoutBrokenTitles(await fetchJsonTitles(), includeBroken);
       }
@@ -83,10 +86,14 @@ export function useAllTitles(options: TitleQueryOptions = {}) {
 
 export function useTitle(id: string | undefined) {
   return useQuery({
-    queryKey: ["title", hasWordPressConfig ? "wordpress" : "supabase", id],
+    queryKey: ["title", sourceChoice, id],
     enabled: !!id,
     queryFn: async (): Promise<Title | null> => {
       
+      if (useEporner) {
+        const titles = await fetchEpornerTitles();
+        return titles.find(title => title.id === id) ?? null;
+      }
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
         return titles.find((title) => title.id === id) ?? null;
@@ -114,7 +121,7 @@ export function useTitle(id: string | undefined) {
 
 export function useFeaturedTitles() {
   return useQuery({
-    queryKey: ["featured-titles", hasWordPressConfig ? "wordpress" : "supabase"],
+    queryKey: ["featured-titles", sourceChoice],
     queryFn: async (): Promise<Title[]> => {
       
       if (useLocalJson) {
@@ -140,9 +147,10 @@ export function useFeaturedTitles() {
 
 export function useContentRows() {
   return useQuery({
-    queryKey: ["content-rows", hasWordPressConfig ? "wordpress" : "supabase"],
+    queryKey: ["content-rows", sourceChoice],
     queryFn: async (): Promise<Row[]> => {
       
+      if (useEporner) return buildRowsFromTitles(await fetchEpornerTitles());
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
         return buildRowsFromTitles(titles);
