@@ -3,7 +3,7 @@ const BASE = "https://www.eporner.com/api/v2/video/search/";
 export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
   const page = Math.max(1, Math.min(10, parseInt(String(req.query.page || "1"), 10) || 1));
-  const q = typeof req.query.q === "string" ? req.query.q.slice(0, 80) : "all";
+  const q = typeof req.query.q === "string" ? req.query.q.slice(0, 80) : "amateur";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
