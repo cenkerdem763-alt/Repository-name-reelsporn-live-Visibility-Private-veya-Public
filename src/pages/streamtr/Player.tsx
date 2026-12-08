@@ -5,6 +5,7 @@ import {
   Subtitles, ThumbsUp, Volume2, VolumeX,
 } from "lucide-react";
 import { ShareMenu } from "@/components/streamtr/ShareMenu";
+import { ProviderEmbedFrame } from "@/components/streamtr/ProviderEmbedFrame";
 import { useApp } from "@/contexts/AppContext";
 import { useAllTitles, useTitle } from "@/hooks/useContent";
 import { normalizePlayableSource, type Title } from "@/data/content";
@@ -233,7 +234,7 @@ export default function Player() {
       onMouseMove={resetHide}
       onClick={(e) => { if (e.target === e.currentTarget) togglePlay(); }}
     >
-      <video
+      {videoSrc?.includes("eporner.com/embed/") ? <ProviderEmbedFrame src={videoSrc} title={item.title} /> : <video
         ref={videoRef}
         autoPlay
         playsInline
@@ -241,7 +242,7 @@ export default function Player() {
         poster={cover}
         className="h-full w-full object-contain"
         onClick={togglePlay}
-      />
+      />}
 
       {currentSub && (
         <div className="pointer-events-none absolute bottom-28 left-1/2 max-w-[82%] -translate-x-1/2 rounded-md bg-black/72 px-4 py-2 text-center text-base font-semibold text-white shadow-[0_14px_42px_rgba(0,0,0,0.3)] backdrop-blur md:text-2xl">
