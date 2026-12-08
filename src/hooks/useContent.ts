@@ -123,7 +123,7 @@ export function useFeaturedTitles() {
   return useQuery({
     queryKey: ["featured-titles", sourceChoice],
     queryFn: async (): Promise<Title[]> => {
-      
+      if (useEporner) return (await fetchEpornerTitles()).filter(title => title.featured);
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
         return titles.filter((title) => title.featured);
