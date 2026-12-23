@@ -1,90 +1,245 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Compass, Heart, Home, ListFilter, Play, Search, Share2, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Compass, House, Pause, Play, Search, Volume2, VolumeX, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useApp } from "@/contexts/AppContext";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource } from "@/lib/playbackSource";
 import { StreamVideo } from "./StreamVideo";
 import { ProviderEmbedFrame } from "./ProviderEmbedFrame";
 
-type Category = "Tümü" | string;
-const glass = "border border-white/15 bg-black/45 shadow-[0_12px_34px_rgba(0,0,0,.22)] backdrop-blur-xl";
-function IconAction({ label, children, onClick, active = false }: {label:string;children:React.ReactNode;onClick:()=>void;active?:boolean}) {
-  return <button type="button" aria-label={label} onClick={onClick} className="flex flex-col items-center gap-1.5 text-[10px] font-semibold tracking-wide text-white drop-shadow-lg">
-    <span className={`grid h-12 w-12 place-items-center rounded-full ${glass} transition active:scale-90 ${active ? "text-[#ff315f]" : "text-white"}`}>{children}</span>{label}</button>;
-}
+const MOBILE_QUERY = "(max-width: 767px)";
+const ALL = "Tümü";
+const accent = "#ff496c";
+const isMobileViewport = () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
+const formatTime = (value: number) => {
+  const seconds = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
 export function ReelsFeed({ items }: { items: Title[] }) {
   const navigate = useNavigate();
-  const { likedTitles, toggleLike, favorites, toggleFavorite } = useApp();
-  const [category,setCategory] = useState<Category>("Tümü");
-  const [active,setActive] = useState(0);
-  const [muted,setMuted] = useState(true);
-  const [paused,setPaused] = useState(false);
-  const [sheet,setSheet] = useState(false);
-  const [errors,setErrors] = useState<Record<string,boolean>>({});
+  const [mobile, setMobile] = useState(isMobileViewport);
+  const [category, setCategory] = useState(ALL);
+  const [featured, setFeatured] = useState(false);
+  const [active, setActive] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<(HTMLElement|null)[]>([]);
-  const groups = useMemo(()=>["Tümü",...new Set(items.flatMap(i=>i.genres).filter(Boolean))].slice(0,12),[items]);
-  const feed = useMemo(()=>items.filter(i=>category === "Tümü" || i.genres.includes(category)).filter(i=>Boolean(getDirectPlaybackSource(i) || i.videoUrl?.includes("eporner.com/embed/"))).slice(0,40),[items,category]);
-  useEffect(()=>{setActive(0);setPaused(false);scrollRef.current?.scrollTo({top:0});},[category]);
-  useEffect(()=>{
-    const root=scrollRef.current;if(!root)return;
-    const io=new IntersectionObserver(entries=>{
-      const best=entries.filter(e=>e.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
-      if(best){const next=Number((best.target as HTMLElement).dataset.index);if(Number.isFinite(next)){setActive(next);setPaused(false);}}
-    },{root,threshold:[0.6,0.75,0.95]});
-    cardsRef.current.forEach(el=>el&&io.observe(el));return()=>io.disconnect();
-  },[feed]);
-  const share=async(item:Title)=>{
-    const url=`${window.location.origin}/icerik/${encodeURIComponent(item.id)}`;
-    try { if(navigator.share) await navigator.share({title:item.title,url});else await navigator.clipboard.writeText(url); }catch { /* User cancelled */ }
-  };
-  return <section className="relative isolate h-[100dvh] overflow-hidden bg-[#040407] text-white md:hidden" aria-label="Dikey video akışı">
-    <div ref={scrollRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scrollbar-hide" style={{scrollSnapType:"y mandatory"}}>
-      {feed.length === 0 ? <div className="relative grid h-full place-items-center px-7 text-center">
-        <div className="absolute inset-0 opacity-80 bg-[radial-gradient(ellipse_at_45%_24%,rgba(255,39,88,.22),transparent_50%),linear-gradient(160deg,#15121a,#040407_70%)]" />
-        <div className="relative max-w-sm"><div className="mx-auto grid h-20 w-20 place-items-center rounded-[28px] border border-[#ff315f]/30 bg-[#ff315f]/15 shadow-[0_25px_80px_rgba(255,30,86,.17)]"><Play className="h-9 w-9 fill-[#ff315f] text-[#ff315f]" /></div>
-        <h2 className="mt-7 text-[28px] font-black tracking-tight">Yeni akış hazırlanıyor</h2><p className="mt-3 text-[15px] leading-6 text-white/55">Yeni yayın kaynakları eklendiğinde videolar burada tam ekran oynayacak. Dikey kaydır, keşfet ve kaydet.</p>
-        <button onClick={()=>navigate('/ara')} className="mt-7 rounded-2xl bg-[#ff315f] px-6 py-3 text-sm font-bold shadow-[0_12px_35px_rgba(255,49,95,.3)]">Keşfet</button></div>
-      </div> : feed.map((item,index)=>{
-        const selected=index===active;
-        const src=getDirectPlaybackSource(item);
-        const isEmbed = Boolean(item.videoUrl?.includes("eporner.com/embed/"));
-        const cover=item.backdrop||item.poster||"/placeholder.svg";
-        const liked=likedTitles.includes(item.id),saved=favorites.includes(item.id);
-        return <article key={item.id} ref={el=>{cardsRef.current[index]=el;}} data-index={index} className="relative h-[100dvh] snap-start snap-always overflow-hidden bg-[#050505]" aria-label={item.title}>
-          <img src={cover} alt="" loading={index<2?"eager":"lazy"} className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-3xl" />
-          {isEmbed && selected ? <ProviderEmbedFrame src={item.videoUrl!} title={item.title} className="absolute inset-0" /> : isEmbed ? <img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" /> : !errors[item.id] && Math.abs(index-active)<=1 ? <StreamVideo key={item.id} src={src} poster={cover} active={selected && !sheet} muted={muted} paused={paused} onError={()=>setErrors(prev=>({...prev,[item.id]:true}))} className="absolute inset-0 h-full w-full object-contain" /> : errors[item.id] ? <div className="absolute inset-0 grid place-items-center px-10 text-center text-white/60"><span>Bu yayın şu anda oynatılamıyor.</span></div> : <img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" />}
-          {!isEmbed && <button type="button" aria-label={paused?"Videoyu oynat":"Videoyu duraklat"} className="absolute inset-0 z-10" onClick={()=>setPaused(p=>!p)} />}
-          <div className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(180deg,rgba(0,0,0,.46),transparent_25%,transparent_49%,rgba(0,0,0,.86)_100%)]" />
-          {selected&&!isEmbed&&paused&&<div className="pointer-events-none absolute left-1/2 top-1/2 z-30 grid h-20 w-20 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/45 backdrop-blur-lg"><Play className="ml-1 h-9 w-9 fill-white" /></div>}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(5.3rem+env(safe-area-inset-bottom))] z-30 flex items-end justify-between gap-3 px-4">
-            <div className="min-w-0 max-w-[calc(100%-5rem)] pb-2">
-              <div className="mb-3 flex items-center gap-2"><span className="rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold tracking-widest backdrop-blur-lg">18+ • HD</span><span className="text-xs text-white/70">{item.duration}</span></div>
-              <h2 className="line-clamp-2 text-[22px] font-extrabold leading-[1.18] tracking-tight drop-shadow-xl">{item.title}</h2>
-              <p className="mt-2 line-clamp-2 max-w-[290px] text-[13px] leading-5 text-white/75">{item.description}</p>
-              <div className="mt-3 flex gap-2 overflow-hidden">{item.genres.slice(0,2).map(g=><span key={g} className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold backdrop-blur-md">#{g.replace(/ /g, "")}</span>)}</div>
-            </div>
-            <div className="pointer-events-auto flex shrink-0 flex-col gap-4 pb-1">
-              <IconAction label="Beğen" active={liked} onClick={()=>void toggleLike(item.id)}><Heart className={`h-6 w-6 ${liked?"fill-current":""}`} /></IconAction>
-              <IconAction label="Kaydet" active={saved} onClick={()=>void toggleFavorite(item.id)}><Bookmark className={`h-6 w-6 ${saved?"fill-current":""}`} /></IconAction>
-              <IconAction label="Paylaş" onClick={()=>void share(item)}><Share2 className="h-5 w-5" /></IconAction>
-              <IconAction label={muted?"Sesi aç":"Sesi kapat"} onClick={()=>setMuted(v=>!v)}>{muted?<VolumeX className="h-5 w-5" />:<Volume2 className="h-5 w-5" />}</IconAction>
+  const cardsRef = useRef<(HTMLElement | null)[]>([]);
+  const activeRef = useRef(0);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const playable = useMemo(() => items.filter(item =>
+    Boolean(getDirectPlaybackSource(item) || item.videoUrl?.includes("eporner.com/embed/"))
+  ), [items]);
+  const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(Boolean))], [playable]);
+  const feed = useMemo(() => playable.filter(item =>
+    (category === ALL || item.genres.includes(category)) && (!featured || item.featured)
+  ).slice(0, 40), [playable, category, featured]);
+
+  useEffect(() => {
+    const query = window.matchMedia(MOBILE_QUERY);
+    const onChange = () => setMobile(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    const change = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, []);
+
+  useEffect(() => {
+    activeRef.current = 0;
+    setActive(0);
+    setPaused(false);
+    scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [category, featured]);
+
+  useEffect(() => {
+    if (!mobile) return;
+    const root = scrollRef.current;
+    if (!root) return;
+    const observer = new IntersectionObserver(entries => {
+      const best = entries.filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.65)
+        .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
+      if (!best) return;
+      const next = Number((best.target as HTMLElement).dataset.index);
+      if (Number.isFinite(next) && next !== activeRef.current) {
+        activeRef.current = next;
+        setActive(next);
+        setPaused(false);
+      }
+    }, { root, threshold: [0.65, 0.9] });
+    cardsRef.current.slice(0, feed.length).forEach(card => card && observer.observe(card));
+    return () => observer.disconnect();
+  }, [mobile, feed]);
+
+  const currentId = feed[active]?.id;
+  const currentError = currentId ? errors[currentId] : false;
+  useEffect(() => {
+    setTime(0); setDuration(0); setPlaying(false);
+    const video = mobile ? cardsRef.current[active]?.querySelector("video") : null;
+    videoRef.current = video ?? null;
+    if (!video) return;
+    const sync = () => {
+      setTime(Number.isFinite(video.currentTime) ? video.currentTime : 0);
+      setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+      setPlaying(!video.paused && !video.ended);
+    };
+    const events = ["timeupdate", "loadedmetadata", "durationchange", "play", "pause", "ended"] as const;
+    events.forEach(event => video.addEventListener(event, sync));
+    sync();
+    return () => {
+      events.forEach(event => video.removeEventListener(event, sync));
+      videoRef.current = null;
+    };
+  }, [active, currentId, currentError, mobile]);
+
+  function go(index: number) {
+    if (index < 0 || index >= feed.length) return;
+    cardsRef.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  function togglePlay() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      setPaused(false);
+      void video.play().catch(() => setPaused(true));
+    } else {
+      setPaused(true);
+      video.pause();
+    }
+  }
+
+  function toggleMute() {
+    const video = videoRef.current;
+    if (video) video.muted = !muted; // user gesture is important for mobile audio
+    setMuted(!muted);
+  }
+
+  function seek(value: number) {
+    const video = videoRef.current;
+    if (video && Number.isFinite(video.duration)) {
+      video.currentTime = Math.max(0, Math.min(value, video.duration));
+      setTime(video.currentTime);
+    }
+  }
+
+  function resetHome() {
+    setSheet(false);
+    setCategory(ALL);
+    setFeatured(false);
+    go(0);
+  }
+
+  if (!mobile) return null;
+  return (
+    <section aria-label="Dikey video akışı" className="relative isolate h-[100dvh] overflow-hidden bg-[#101014] text-white md:hidden">
+      <div ref={scrollRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scrollbar-hide">
+        {!feed.length ? (
+          <div className="grid h-full place-items-center px-8 pb-24 pt-24 text-center">
+            <div>
+              <Play className="mx-auto mb-5 h-9 w-9 text-white/55" />
+              <h2 className="text-xl font-semibold">{category !== ALL || featured ? "Bu seçimde video bulunmuyor" : "Henüz yayın yok"}</h2>
+              {(category !== ALL || featured) && <button type="button" onClick={resetHome} className="mt-5 rounded-xl bg-[#ff496c] px-5 py-3 text-sm font-semibold">Tüm videolar</button>}
             </div>
           </div>
-        </article>;
-      })}
-    </div>
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-40 px-4 pt-[max(env(safe-area-inset-top),12px)]">
-      <div className="pointer-events-auto flex h-14 items-center justify-between">
-        <div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#ff315f] shadow-[0_10px_24px_rgba(255,49,95,.35)]"><Play className="h-4 w-4 fill-white" /></div><span className="text-[22px] font-black tracking-tight">Reels<span className="text-[#ff315f]">Porn</span></span></div>
-        <button onClick={()=>setSheet(true)} aria-label="Kategorileri aç" className={`grid h-10 w-10 place-items-center rounded-full ${glass}`}><ListFilter className="h-5 w-5" /></button>
+        ) : feed.map((item, index) => {
+          const selected = index === active;
+          const src = getDirectPlaybackSource(item);
+          const isEmbed = Boolean(item.videoUrl?.includes("eporner.com/embed/"));
+          const cover = item.backdrop || item.poster || "/placeholder.svg";
+          const unavailable = errors[item.id];
+          return (
+            <article key={item.id} ref={element => { cardsRef.current[index] = element; }} data-index={index}
+              aria-label={item.title}
+              className="relative h-[100dvh] snap-start snap-always overflow-hidden bg-[#08080b]">
+              {isEmbed && selected && !sheet && visible ? (
+                <ProviderEmbedFrame src={item.videoUrl!} title={item.title} className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] top-[calc(4rem+env(safe-area-inset-top))] !h-auto" />
+              ) : !isEmbed && !unavailable && Math.abs(index - active) <= 1 ? (
+                <StreamVideo src={src} poster={cover} active={selected && !sheet && visible} muted={muted}
+                  paused={paused} onError={() => setErrors(previous => ({ ...previous, [item.id]: true }))}
+                  className="absolute inset-0 h-full w-full object-contain" />
+              ) : !unavailable ? (
+                <img src={cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+              ) : (
+                <div className="absolute inset-0 grid place-items-center px-10 text-center text-sm text-white/65">
+                  <div><p>Video şu anda oynatılamıyor.</p><button type="button" onClick={() => setErrors(previous => ({ ...previous, [item.id]: false }))} className="relative z-30 mt-4 rounded-lg bg-white/10 px-4 py-2">Tekrar dene</button></div>
+                </div>
+              )}
+              {!isEmbed && !unavailable && (
+                <button type="button" aria-label={playing && selected ? "Duraklat" : "Oynat"}
+                  className="absolute inset-0 z-10 touch-pan-y" onClick={() => selected && togglePlay()} />
+              )}
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.38),transparent_20%,transparent_65%,rgba(0,0,0,.64)_100%)]" />
+              {selected && !isEmbed && !unavailable && !playing && (
+                <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/45">
+                  <Play className="h-5 w-5 fill-white" />
+                </div>
+              )}
+              <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 pb-2 pt-3">
+                <div className="pointer-events-none mb-2">
+                  <div className="mb-1 text-[10px] font-semibold text-white/75">{item.genres[0] || "Video"}</div>
+                  <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{item.title}</h2>
+                </div>
+                {!isEmbed && !unavailable ? (
+                  <div className="flex items-center gap-2">
+                    <button type="button" disabled={!selected} onClick={togglePlay} aria-label={selected && playing ? "Duraklat" : "Oynat"} className="grid h-10 w-9 shrink-0 place-items-center rounded-lg active:bg-white/10">
+                      {selected && playing ? <Pause className="h-[17px] w-[17px]" /> : <Play className="h-[17px] w-[17px]" />}
+                    </button>
+                    <input type="range" min={0} max={selected ? duration || 1 : 1} step={0.1}
+                      value={selected && duration ? Math.min(time, duration) : 0} disabled={!selected || !duration}
+                      onChange={event => seek(Number(event.currentTarget.value))} aria-label="Video konumu"
+                      className="h-6 min-w-0 flex-1 cursor-pointer" style={{ accentColor: accent }} />
+                    <span className="shrink-0 text-[10px] tabular-nums text-white/80">{selected ? formatTime(time) : "0:00"}{selected && duration > 0 ? " / " + formatTime(duration) : ""}</span>
+                    <button type="button" onClick={toggleMute} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-10 w-9 shrink-0 place-items-center rounded-lg active:bg-white/10">
+                      {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex justify-end gap-1">
+                    <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Önceki video" className="grid h-9 w-9 place-items-center rounded-lg bg-black/45 disabled:opacity-25"><ChevronUp className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => go(index + 1)} disabled={index === feed.length - 1} aria-label="Sonraki video" className="grid h-9 w-9 place-items-center rounded-lg bg-black/45 disabled:opacity-25"><ChevronDown className="h-4 w-4" /></button>
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
-      <div className="pointer-events-auto mt-2 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">{groups.slice(0,7).map(g=><button key={g} onClick={()=>setCategory(g)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${g===category?"bg-white text-black":"border border-white/15 bg-black/30 text-white/75 backdrop-blur"}`}>{g}</button>)}</div>
-    </div>
-    <nav className="absolute inset-x-0 bottom-0 z-40 flex h-[calc(4.6rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-white/10 bg-black/75 px-2 pt-3 backdrop-blur-2xl" aria-label="Mobil menü">
-      {[{name:"Ana Sayfa",icon:Home,go:()=>{setCategory('Tümü');scrollRef.current?.scrollTo({top:0,behavior:'smooth'});}},{name:"Keşfet",icon:Compass,go:()=>setSheet(true)},{name:"Ara",icon:Search,go:()=>navigate('/ara')},{name:"Listem",icon:Bookmark,go:()=>navigate('/listem')}].map(x=><button key={x.name} onClick={x.go} className="flex min-w-16 flex-col items-center gap-1 text-[10px] font-medium text-white/80 active:scale-95"><x.icon className="h-[22px] w-[22px]" />{x.name}</button>)}
-    </nav>
-    {sheet&&<div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm" onClick={()=>setSheet(false)}><div onClick={e=>e.stopPropagation()} className="absolute inset-x-0 bottom-0 rounded-t-[32px] border-t border-white/15 bg-[#141319] px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl"><div className="mx-auto mb-5 h-1 w-12 rounded-full bg-white/20"/><div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">Keşfet</h2><button className="rounded-full bg-white/10 p-2" onClick={()=>setSheet(false)} aria-label="Kapat"><X className="h-5 w-5"/></button></div><p className="mt-2 text-sm text-white/50">İzlemek istediğin kategoriyi seç.</p><div className="mt-6 grid grid-cols-2 gap-2">{groups.map(g=><button key={g} onClick={()=>{setCategory(g);setSheet(false);}} className={`rounded-2xl border px-4 py-4 text-left text-sm font-bold ${g===category?"border-[#ff315f] bg-[#ff315f]/20":"border-white/10 bg-white/5"}`}>{g}</button>)}</div></div></div>}
-  </section>;
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="pointer-events-auto grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014]">
+          <Play className="h-[18px] w-[18px] fill-current" />
+        </button>
+        <div className="pointer-events-auto flex min-w-0 rounded-xl bg-black/35 p-1 backdrop-blur-lg">
+          <button type="button" onClick={() => setFeatured(false)} aria-pressed={!featured} className={`rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap ${!featured ? "bg-white/20" : "text-white/75"}`}>Sana özel</button>
+          <button type="button" onClick={() => setFeatured(true)} aria-pressed={featured} className={`rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap ${featured ? "bg-white/20" : "text-white/75"}`}>Öne çıkanlar</button>
+        </div>
+        <button type="button" onClick={() => navigate("/ara")} aria-label="Ara" className="pointer-events-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/30"><Search className="h-[18px] w-[18px]" /></button>
+      </header>
+      <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-white/10 bg-[#101014]/95 px-2 pt-2 backdrop-blur-lg">
+        <button onClick={resetHome} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-[#ff6e87]"><House className="h-[21px] w-[21px]" />Akış</button>
+        <button onClick={() => setSheet(true)} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Compass className="h-[21px] w-[21px]" />Keşfet</button>
+        <button onClick={() => navigate("/ara")} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Search className="h-[21px] w-[21px]" />Ara</button>
+      </nav>
+      {sheet && (
+        <div className="absolute inset-0 z-40 bg-black/65 backdrop-blur-sm" onClick={() => setSheet(false)}>
+          <section role="dialog" aria-modal="true" aria-label="Kategoriler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#19191e] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
+            <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Kategoriler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
+            <div className="grid grid-cols-2 gap-2">
+              {groups.map(group => <button type="button" key={group} aria-pressed={group === category} onClick={() => { setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{group}</button>)}
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
 }
