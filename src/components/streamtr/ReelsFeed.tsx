@@ -8,6 +8,13 @@ import { StreamVideo } from "./StreamVideo";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
+type FeedMode = "all" | "turkish" | "new" | "featured";
+const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"}];
+const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
+const isTurkish = (item:Title) => [item.title,...item.genres].some(value => /\b(turk|turkce|turkish)\b/.test(normalizeSearch(value)));
+// Do not promote labels that indicate potentially unauthorized intimate material.
+const riskyDiscoveryLabel = (value:string) => /\b(ifsa|ifsalar|leak|leaked|leaks|gizli cekim|izinsiz|sizdirilmis)\b/.test(normalizeSearch(value));
+const hasRiskyDiscoveryLabel = (item:Title) => [item.title,...item.genres].some(riskyDiscoveryLabel);
 const accent = "#ff496c";
 const isMobileViewport = () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
 const formatTime = (value: number) => {
@@ -19,7 +26,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const navigate = useNavigate();
   const [mobile, setMobile] = useState(isMobileViewport);
   const [category, setCategory] = useState(ALL);
-  const [featured, setFeatured] = useState(false);
+  const [mode, setMode] = useState<FeedMode>("all");
+  const [searchDraft, setSearchDraft] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -35,10 +46,20 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const playable = useMemo(() => items.filter(hasPlayableSource), [items]);
-  const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(Boolean))], [playable]);
-  const feed = useMemo(() => playable.filter(item =>
-    (category === ALL || item.genres.includes(category)) && (!featured || item.featured)
-  ), [playable, category, featured]);
+  const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(value=>Boolean(value)&&!riskyDiscoveryLabel(value)))], [playable]);
+  const feed = useMemo(() => {
+    const q = normalizeSearch(searchQuery.trim());
+    const discoveryActive = Boolean(q) || mode !== "all" || category !== ALL;
+    const result = playable.filter(item =>
+      (!discoveryActive || (!riskyDiscoveryLabel(q) && !hasRiskyDiscoveryLabel(item))) &&
+      (category === ALL || item.genres.includes(category)) &&
+      (mode !== "featured" || item.featured) &&
+      (mode !== "turkish" || isTurkish(item)) &&
+      (!q || [item.title, ...item.genres, item.description].some(value => normalizeSearch(value || "").includes(q)))
+    );
+    // The catalogue is received in newest-first order; stable year sorting preserves that order.
+    return mode === "new" ? [...result].sort((a,b) => b.year-a.year) : result;
+  }, [playable, category, mode, searchQuery]);
 
   useEffect(() => {
     const query = window.matchMedia(MOBILE_QUERY);
@@ -58,7 +79,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     setActive(0);
     setPaused(false);
     scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
-  }, [category, featured]);
+  }, [category, mode, searchQuery]);
 
   useEffect(() => {
     if (!mobile) return;
@@ -143,7 +164,10 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   function resetHome() {
     setSheet(false);
     setCategory(ALL);
-    setFeatured(false);
+    setMode("all");
+    setSearchDraft("");
+    setSearchQuery("");
+    searchRef.current?.blur();
     go(0);
   }
 
@@ -155,9 +179,9 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           <div className="grid h-full place-items-center px-8 pb-24 pt-24 text-center">
             <div>
               <Play className="mx-auto mb-5 h-9 w-9 text-white/55" />
-              <h2 className="text-xl font-semibold">{category !== ALL || featured ? "Bu seçimde video bulunmuyor" : "Henüz yayın yok"}</h2>
+              <h2 className="text-xl font-semibold">{category !== ALL || mode !== "all" || Boolean(searchQuery) ? "Bu seçimde video bulunmuyor" : "Henüz yayın yok"}</h2>
               {canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mt-5 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button>}
-              {(category !== ALL || featured) && <button type="button" onClick={resetHome} className="mt-5 rounded-xl bg-[#ff496c] px-5 py-3 text-sm font-semibold">Tüm videolar</button>}
+              {(category !== ALL || mode !== "all" || Boolean(searchQuery)) && <button type="button" onClick={resetHome} className="mt-5 rounded-xl bg-[#ff496c] px-5 py-3 text-sm font-semibold">Tüm videolar</button>}
             </div>
           </div>
         ) : feed.map((item, index) => {
@@ -180,7 +204,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   </div>
                 </div>
               ) : !isEmbed && !unavailable && Math.abs(index - active) <= 1 ? (
-                <StreamVideo src={src} poster={cover} active={selected && !sheet && visible} muted={muted}
+                <StreamVideo src={src} poster={cover} active={selected && !sheet && !searchFocused && visible} muted={muted}
                   paused={paused} onError={() => setErrors(previous => ({ ...previous, [item.id]: true }))}
                   className="absolute inset-0 h-full w-full object-contain" />
               ) : !unavailable ? (
@@ -231,27 +255,33 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           );
         })}
       </div>
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-2 bg-gradient-to-b from-black/60 to-transparent px-3 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="pointer-events-auto grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014]">
-          <Play className="h-[18px] w-[18px] fill-current" />
-        </button>
-        <div className="pointer-events-auto flex min-w-0 rounded-xl bg-black/35 p-1 backdrop-blur-lg">
-          <button type="button" onClick={() => setFeatured(false)} aria-pressed={!featured} className={`rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap ${!featured ? "bg-white/20" : "text-white/75"}`}>Sana özel</button>
-          <button type="button" onClick={() => setFeatured(true)} aria-pressed={featured} className={`rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap ${featured ? "bg-white/20" : "text-white/75"}`}>Öne çıkanlar</button>
+      <header className="absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/95 via-black/80 to-black/20 px-3 pb-4 pt-[calc(0.65rem+env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
+          <form role="search" onSubmit={event=>{event.preventDefault();setSearchQuery(searchDraft.trim());setCategory(ALL);setMode("all");searchRef.current?.blur();}} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#17171c]/95 pl-3 pr-1.5 shadow-md">
+            <Search aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-white/60"/>
+            <input ref={searchRef} type="search" inputMode="search" aria-label="Video veya kategori ara" value={searchDraft} onChange={event=>setSearchDraft(event.target.value)} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} placeholder="Video veya kategori ara" className="min-w-0 flex-1 bg-transparent text-[16px] text-white outline-none placeholder:text-white/45 [&::-webkit-search-cancel-button]:hidden"/>
+            {searchDraft&&<button type="button" aria-label="Aramayı temizle" onClick={()=>{setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className="grid h-8 w-8 shrink-0 place-items-center text-white/70"><X className="h-4 w-4"/></button>}
+            <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#ff496c] px-3 text-xs font-bold text-[#101014]">Ara</button>
+          </form>
         </div>
-        <button type="button" onClick={() => navigate("/ara")} aria-label="Ara" className="pointer-events-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/30"><Search className="h-[18px] w-[18px]" /></button>
+        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto scrollbar-hide" aria-label="Hızlı kategoriler">
+          {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}>{label}</button>)}
+          <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className="flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/50 px-3.5 py-2 text-xs font-bold text-white/85"><Compass className="h-3.5 w-3.5"/> Kategoriler</button>
+        </div>
+        {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
       <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-white/10 bg-[#101014]/95 px-2 pt-2 backdrop-blur-lg">
         <button onClick={resetHome} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-[#ff6e87]"><House className="h-[21px] w-[21px]" />Akış</button>
         <button onClick={() => setSheet(true)} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Compass className="h-[21px] w-[21px]" />Keşfet</button>
-        <button onClick={() => navigate("/ara")} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Search className="h-[21px] w-[21px]" />Ara</button>
+        <button onClick={() => searchRef.current?.focus()} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Search className="h-[21px] w-[21px]" />Ara</button>
       </nav>
       {sheet && (
         <div className="absolute inset-0 z-40 bg-black/65 backdrop-blur-sm" onClick={() => setSheet(false)}>
           <section role="dialog" aria-modal="true" aria-label="Kategoriler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#19191e] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
             <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Kategoriler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
             <div className="grid grid-cols-2 gap-2">
-              {groups.map(group => <button type="button" key={group} aria-pressed={group === category} onClick={() => { setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{displayVideoGenre(group)}</button>)}
+              {groups.map(group => <button type="button" key={group} aria-pressed={group === category} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{displayVideoGenre(group)}</button>)}
             </div>
           </section>
         </div>
