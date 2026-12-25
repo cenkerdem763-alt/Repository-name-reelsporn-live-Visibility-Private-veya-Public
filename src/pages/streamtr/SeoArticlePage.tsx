@@ -31,7 +31,7 @@ function RehberIndex() {
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_48%,#020202_100%)] px-4 pb-20 pt-24 md:px-10">
       <Seo
-        title="ReelsPorn Rehber - Türkçe Reels Porno SEO ve Kategori Bilgileri"
+        title="ReelsPorn Rehber - Kategoriler ve Video Deneyimi"
         description="Türkçe reels porno, amatör reels, trend akış ve mobil 18+ video deneyimi için hazırlanmış ReelsPorn rehber sayfaları."
         path="/rehber"
       />
@@ -47,8 +47,7 @@ function RehberIndex() {
             Türkçe reels porno ve mobil 18+ video rehberi
           </h1>
           <p className="mt-4 max-w-3xl text-base leading-7 text-white/64 md:text-lg">
-            Bu alan kategori yapısını, mobil reels deneyimini ve video SEO temellerini açıklar. İçerikler arama motoru için değil,
-            gerçek kullanıcıların kategorileri daha net anlaması için görünür şekilde tutulur.
+            Kategorileri keşfet, mobil video akışını kullan ve içerikler arasında kolayca gezin.
           </p>
         </div>
 

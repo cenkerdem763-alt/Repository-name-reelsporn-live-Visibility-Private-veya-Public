@@ -35,10 +35,30 @@ function mapVideo(video: ProviderVideo, index: number): Title | null {
     featured: index < 12, publicationStatus: "published",
   };
 }
-export async function fetchEpornerTitles(): Promise<Title[]> {
-  const response = await fetch("/api/eporner?page=1");
-  if (!response.ok) throw new Error(`Video API returned ${response.status}`);
+export async function fetchEpornerTitles(pageCount = 1): Promise<Title[]> {
+  const pages = Array.from({ length: Math.max(1, Math.min(pageCount, 40)) }, (_, i) => i + 1);
+  const responses = await Promise.all(pages.map(page => fetch(`/api/eporner?page=${page}`)));
+  const collected: Title[] = [];
+  const seen = new Set<string>();
+  for (const response of responses) {
+    if (!response.ok) throw new Error(`Video API returned ${response.status}`);
+    const data: unknown = await response.json();
+    if (!data || typeof data !== "object" || !("videos" in data) || !Array.isArray(data.videos)) continue;
+    for (const raw of data.videos as ProviderVideo[]) {
+      const mapped = mapVideo(raw, collected.length);
+      if (mapped && !seen.has(mapped.id)) { seen.add(mapped.id); collected.push(mapped); }
+    }
+  }
+  return collected;
+}
+
+export async function fetchEpornerTitleById(id: string): Promise<Title | null> {
+  const providerId = id.startsWith("eporner-") ? id.slice("eporner-".length) : "";
+  if (!/^[A-Za-z0-9_-]{5,40}$/.test(providerId)) return null;
+  const response = await fetch(`/api/eporner?id=${encodeURIComponent(providerId)}`);
+  if (!response.ok) return null;
   const data: unknown = await response.json();
-  if (!data || typeof data !== "object" || !("videos" in data) || !Array.isArray(data.videos)) return [];
-  return data.videos.map((v: ProviderVideo, i: number) => mapVideo(v, i)).filter((v): v is Title => Boolean(v));
+  if (!data || typeof data !== "object") return null;
+  const video = "video" in data && data.video && typeof data.video === "object" ? data.video : data;
+  return mapVideo(video as ProviderVideo, 0);
 }

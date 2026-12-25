@@ -1,6 +1,6 @@
 // Type definitions + DB mapping for content
 import type { Tables } from "@/integrations/supabase/types";
-import { normalizeProviderSource } from "@/lib/videoSources";
+import { normalizeDirectVideoSource, normalizeVideoSource } from "@/lib/videoSources";
 
 export type Title = {
   id: string;
@@ -38,7 +38,7 @@ function isDirectPreviewVideo(value: string | null | undefined) {
 }
 
 export function normalizePlayableSource(value: string | null | undefined) {
-  return normalizeProviderSource(value);
+  return normalizeDirectVideoSource(value);
 }
 
 type JsonVideo = {
@@ -82,7 +82,7 @@ export function mapTitle(r: Tables<"titles">): Title {
     match: r.match_score,
     type: (r.type as "film" | "dizi"),
     trailerUrl: normalizePlayableSource(r.trailer_url),
-    videoUrl: normalizePlayableSource(r.video_url) || r.video_url?.trim() || undefined,
+    videoUrl: normalizeVideoSource(r.video_url) || undefined,
     previewUrl: isDirectPreviewVideo(r.trailer_url) && r.trailer_url !== r.video_url ? r.trailer_url ?? undefined : undefined,
     previewStart: 0,
     featured: r.featured,
@@ -111,7 +111,7 @@ function slugify(value: string) {
 
 function mapJsonVideo(video: JsonVideo, index: number): Title | null {
   const title = video.title?.trim();
-  const source = normalizePlayableSource(video.videoUrl || video.trailerUrl);
+  const source = normalizeVideoSource(video.videoUrl || video.trailerUrl);
   if (!title || !source) return null;
 
   const genres = video.categories?.length ? video.categories : [video.category || "Video"];

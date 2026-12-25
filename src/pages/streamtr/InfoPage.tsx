@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Mail } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
 
@@ -20,7 +20,7 @@ const pages = {
   },
   hakkimizda: {
     title: "Hakkımızda",
-    description: "ReelsPorn, Türkçe reels porno ve 18+ video keşif deneyimi üzerine kurulu bir platformdur.",
+    description: "ReelsPorn, Türk porno ve Türkçe reels kategorileri için mobil öncelikli 18+ video keşif platformudur; rıza dışı Türk ifşa içeriklerini desteklemez.",
     sections: [
       {
         title: "Platform",
@@ -33,6 +33,14 @@ const pages = {
       {
         title: "İçerik İlkesi",
         body: "Platform yalnızca 18+ ve rızaya dayalı yetişkin içerik anlayışıyla ilerler; rıza dışı veya mahremiyet ihlali içeren içerikler desteklenmez.",
+      },
+      {
+        title: "Türk Porno ve Türkçe Video Kategorileri",
+        body: "Türk porno, Türkçe reels ve amatör video aramaları farklı kategori tercihlerine işaret eder. ReelsPorn, yayınlanmasına izin verilen yetişkin içeriklerini Türkçe başlıklar ve anlaşılır kategorilerle sunmayı hedefler.",
+      },
+      {
+        title: "Türk İfşa Aramaları ve Yayın İlkesi",
+        body: "Türk ifşa ifadesi internette özel görüntülerin izinsiz paylaşılmasıyla ilişkilendirilebilir. Bir görüntünün internette bulunması yayımlama izni olduğu anlamına gelmez. ReelsPorn, sızdırılmış özel görüntüleri ve rıza dışı paylaşımları kabul etmez; bu tür aramaları izinli yetişkin içeriklerinden ayrı değerlendirir.",
       },
     ],
   },
@@ -48,6 +56,10 @@ const pages = {
         title: "Üçüncü Taraflar",
         body: "Yayın hizmeti sağlayıcıları ve analiz araçları kendi gizlilik politikalarına göre veri işleyebilir.",
       },
+      {
+        title: "Özel Görüntüler ve Mahremiyet",
+        body: "İzinsiz yayımlanan özel görüntüler, Türk ifşa olarak anılan sızıntılar ve kimliği belirlenebilen kişilerin rızası dışındaki içerikler platformda yer almamalıdır. Hak ve mahremiyet ihlali bildirimleri değerlendirilir.",
+      },
     ],
   },
 } as const;
@@ -55,8 +67,12 @@ const pages = {
 type PageKey = keyof typeof pages;
 
 export default function InfoPage() {
-  const { slug = "hakkimizda" } = useParams();
-  const page = pages[(slug as PageKey)] || pages.hakkimizda;
+  const { pathname } = useLocation();
+  const candidate = pathname.split("/").filter(Boolean)[0] || "hakkimizda";
+  const slug: PageKey = Object.prototype.hasOwnProperty.call(pages, candidate)
+    ? (candidate as PageKey)
+    : "hakkimizda";
+  const page = pages[slug];
 
   return (
     <main className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background)),hsl(240_9%_8%))] px-4 pb-20 pt-24 md:px-10">

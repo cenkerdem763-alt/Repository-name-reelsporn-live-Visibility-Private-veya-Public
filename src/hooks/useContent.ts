@@ -1,8 +1,10 @@
-import { fetchEpornerTitles } from "@/lib/eporner";
+import { fetchEpornerTitles, fetchEpornerTitleById } from "@/lib/eporner";
 import { useQuery } from "@tanstack/react-query";
+import { normalizeVideoSource } from "@/lib/videoSources";
 import { supabase } from "@/integrations/supabase/client";
+import { demoTitle, withTemporaryDemo } from "@/data/demoContent";
 import type { Tables } from "@/integrations/supabase/types";
-import { buildRowsFromTitles, fallbackRows, fallbackTitles, fetchJsonTitles, fetchLiveAdminTitles, mapJsonTitles, mapTitle, type Title, type Row } from "@/data/content";
+import { buildRowsFromTitles, fallbackRows, fallbackTitles, fetchJsonTitles, mapJsonTitles, mapTitle, type Title, type Row } from "@/data/content";
 import {
   buildWordPressRows,
   fetchWordPressTitle,
@@ -12,16 +14,28 @@ import {
 
 const hasSupabaseConfig = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 
-const sourceChoice = import.meta.env.VITE_CONTENT_SOURCE || "iptv";
-const useEporner = sourceChoice === "eporner" || sourceChoice === "iptv";
-const useLocalJson = !useEporner && sourceChoice !== "supabase" && sourceChoice !== "wordpress";
+// Temporarily keep the public catalogue empty without deleting stored records.
+const publicCataloguePaused = false;
+
+const sourceChoice = import.meta.env.VITE_CONTENT_SOURCE || "liveadmin";
+const useLiveAdmin = true;
+const useEporner = sourceChoice === "iptv" || sourceChoice === "eporner";
+const LIVEADMIN_CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
+async function fetchLiveAdminTitles(): Promise<Title[]> {
+  const response = await fetch(LIVEADMIN_CATALOG_URL, { headers: { Accept: "application/json" }, cache: "no-cache" });
+  if (!response.ok) throw new Error(`LiveAdmin catalogue returned HTTP ${response.status}`);
+  return withoutBrokenTitles(mapJsonTitles(await response.json()));
+}
+const useWordPress = sourceChoice === "wordpress" && hasWordPressConfig;
+const useLocalJson = !hasSupabaseConfig && !useWordPress && !useLiveAdmin && !useEporner;
 type ContentRowItem = Tables<"content_row_items"> & { titles: Tables<"titles"> | null };
-type TitleQueryOptions = { includeBroken?: boolean };
+type TitleQueryOptions = { includeBroken?: boolean; apiPages?: number };
 
 function withoutBrokenTitles(titles: Title[], includeBroken = false) {
   return includeBroken
     ? titles
     : titles.filter((title) =>
+        Boolean(title.videoUrl && normalizeVideoSource(title.videoUrl)) &&
         (title.publicationStatus ?? "published") === "published" &&
         title.playbackStatus !== "broken" &&
         title.artworkStatus !== "broken"
@@ -66,44 +80,44 @@ async function buildSupabaseRowsFromTitles() {
 
 export function useAllTitles(options: TitleQueryOptions = {}) {
   const includeBroken = options.includeBroken ?? false;
+  const apiPages = options.apiPages ?? 1;
   return useQuery({
-    queryKey: ["titles", sourceChoice, includeBroken ? "all" : "playable"],
+    queryKey: ["titles", apiPages, useLiveAdmin ? "liveadmin" : (useWordPress ? "wordpress" : (useLocalJson ? "json" : "supabase")), includeBroken ? "all" : "playable"],
     queryFn: async (): Promise<Title[]> => {
-      const liveAdmin = await fetchLiveAdminTitles();
-      if (liveAdmin.length) return withoutBrokenTitles(liveAdmin, includeBroken);
-
-      if (useEporner) return withoutBrokenTitles(await fetchEpornerTitles(), includeBroken);
+      if (publicCataloguePaused) return [];
+      if (useEporner) return withoutBrokenTitles(await fetchEpornerTitles(apiPages), includeBroken);
+      if (useLiveAdmin) return withTemporaryDemo(await fetchLiveAdminTitles());
       if (useLocalJson) {
-        return withoutBrokenTitles(await fetchJsonTitles(), includeBroken);
+        return withTemporaryDemo(withoutBrokenTitles(await fetchJsonTitles(), includeBroken));
       }
 
-      if (hasWordPressConfig) {
-        return fetchWordPressTitlesOnly(includeBroken);
+      if (useWordPress) {
+        return withTemporaryDemo(await fetchWordPressTitlesOnly(includeBroken));
       }
 
-      return fetchBackupTitles(includeBroken);
+      return withTemporaryDemo(await fetchBackupTitles(includeBroken));
     },
   });
 }
 
 export function useTitle(id: string | undefined) {
   return useQuery({
-    queryKey: ["title", sourceChoice, id],
+    queryKey: ["title", useLiveAdmin ? "liveadmin" : (useWordPress ? "wordpress" : (useLocalJson ? "json" : "supabase")), id],
     enabled: !!id,
     queryFn: async (): Promise<Title | null> => {
-      const liveAdmin = (await fetchLiveAdminTitles()).find((title) => title.id === id);
-      if (liveAdmin) return liveAdmin;
-
-      if (useEporner) {
-        const titles = await fetchEpornerTitles();
-        return titles.find(title => title.id === id) ?? null;
+      if (publicCataloguePaused) return null;
+      if (useEporner) return fetchEpornerTitleById(id!);
+      if (id === demoTitle.id) {
+        const catalogue = useLiveAdmin ? await fetchLiveAdminTitles() : useLocalJson ? await fetchJsonTitles() : useWordPress ? await fetchWordPressTitlesOnly() : await fetchBackupTitles();
+        return catalogue.length ? null : demoTitle;
       }
+      if (useLiveAdmin) return (await fetchLiveAdminTitles()).find((title) => title.id === id) ?? null;
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
         return titles.find((title) => title.id === id) ?? null;
       }
 
-      if (hasWordPressConfig) {
+      if (useWordPress) {
         return (await fetchWordPressTitle(id!)) ?? null;
       }
 
@@ -114,6 +128,7 @@ export function useTitle(id: string | undefined) {
       }
       const title = data ? mapTitle(data) : (hasSupabaseConfig ? null : fallbackTitles.find((title) => title.id === id) ?? null);
       return title &&
+        Boolean(title.videoUrl && normalizeVideoSource(title.videoUrl)) &&
         (title.publicationStatus ?? "published") === "published" &&
         title.playbackStatus !== "broken" &&
         title.artworkStatus !== "broken"
@@ -125,17 +140,17 @@ export function useTitle(id: string | undefined) {
 
 export function useFeaturedTitles() {
   return useQuery({
-    queryKey: ["featured-titles", sourceChoice],
+    queryKey: ["featured-titles", useLiveAdmin ? "liveadmin" : (useWordPress ? "wordpress" : (useLocalJson ? "json" : "supabase"))],
     queryFn: async (): Promise<Title[]> => {
-      const liveAdmin = (await fetchLiveAdminTitles()).filter(title => title.featured);
-      if (liveAdmin.length) return liveAdmin;
+      if (publicCataloguePaused) return [];
       if (useEporner) return (await fetchEpornerTitles()).filter(title => title.featured);
+      if (useLiveAdmin) return withTemporaryDemo(await fetchLiveAdminTitles()).filter(title => title.featured);
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
-        return titles.filter((title) => title.featured);
+        return withoutBrokenTitles(titles.filter((title) => title.featured));
       }
 
-      if (hasWordPressConfig) {
+      if (useWordPress) {
         const titles = await fetchWordPressTitlesOnly();
         return titles.filter((title) => title.featured);
       }
@@ -143,7 +158,7 @@ export function useFeaturedTitles() {
       const { data, error } = await supabase.from("titles").select("*").eq("featured", true).order("match_score", { ascending: false });
       if (error) {
         console.warn("Using fallback featured titles because Supabase featured titles failed:", error.message);
-        return withoutBrokenTitles(fallbackTitles.filter((title) => title.featured));
+        return withTemporaryDemo(withoutBrokenTitles(fallbackTitles.filter((title) => title.featured)));
       }
       const titles = (data ?? []).map(mapTitle);
       return withoutBrokenTitles(hasSupabaseConfig ? titles : fallbackTitles.filter((title) => title.featured));
@@ -153,20 +168,19 @@ export function useFeaturedTitles() {
 
 export function useContentRows() {
   return useQuery({
-    queryKey: ["content-rows", sourceChoice],
+    queryKey: ["content-rows", useLiveAdmin ? "liveadmin" : (useWordPress ? "wordpress" : (useLocalJson ? "json" : "supabase"))],
     queryFn: async (): Promise<Row[]> => {
-      const liveAdmin = await fetchLiveAdminTitles();
-      if (liveAdmin.length) return buildRowsFromTitles(liveAdmin);
-
+      if (publicCataloguePaused) return [];
       if (useEporner) return buildRowsFromTitles(await fetchEpornerTitles());
+      if (useLiveAdmin) return buildRowsFromTitles(withTemporaryDemo(await fetchLiveAdminTitles()));
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
-        return buildRowsFromTitles(titles);
+        return buildRowsFromTitles(withTemporaryDemo(withoutBrokenTitles(titles)));
       }
 
-      if (hasWordPressConfig) {
+      if (useWordPress) {
         const titles = await fetchWordPressTitlesOnly();
-        return buildWordPressRows(titles);
+        return buildWordPressRows(withTemporaryDemo(titles));
       }
 
       const { data: rows, error: e1 } = await supabase.from("content_rows").select("id, title, position").order("position");
@@ -196,6 +210,7 @@ export function useContentRows() {
           .filter((it): it is ContentRowItem & { titles: Tables<"titles"> } => it.row_id === r.id && Boolean(it.titles))
           .map((it) => mapTitle(it.titles))
           .filter((title) =>
+            Boolean(title.videoUrl && normalizeVideoSource(title.videoUrl)) &&
             (title.publicationStatus ?? "published") === "published" &&
             title.playbackStatus !== "broken" &&
             title.artworkStatus !== "broken"

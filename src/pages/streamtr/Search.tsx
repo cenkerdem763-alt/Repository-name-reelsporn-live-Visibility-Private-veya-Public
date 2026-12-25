@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Eye, Film, Flame, Play, Search as SearchIcon, SlidersHorizontal, ThumbsUp, Tv, X } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
+import { ContentCard } from "@/components/streamtr/ContentCard";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { useApp } from "@/contexts/AppContext";
 import type { Title } from "@/data/content";
@@ -64,76 +65,7 @@ function TypeIcon({ value }: { value: TypeFilter }) {
 }
 
 function SearchResultCard({ item }: { item: Title }) {
-  const { likedTitles } = useApp();
-  const [previewing, setPreviewing] = useState(false);
-  const [artworkFailed, setArtworkFailed] = useState(false);
-  const image = item.backdrop || item.poster || "/placeholder.svg";
-  const hasImage = Boolean(image && image !== "/placeholder.svg" && !artworkFailed);
-  const liked = likedTitles.includes(item.id);
-  const watchPath = `/izle/${item.id}`;
-
-  return (
-    <article
-      className="group min-w-0"
-      onMouseEnter={() => setPreviewing(true)}
-      onMouseLeave={() => setPreviewing(false)}
-      onFocus={() => setPreviewing(true)}
-      onBlur={() => setPreviewing(false)}
-    >
-      <Link to={watchPath} className="block">
-        <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-secondary shadow-[0_16px_34px_rgba(0,0,0,0.2)]">
-          {hasImage ? (
-            <img
-              src={image}
-              alt={item.title}
-              loading="lazy"
-              onError={() => setArtworkFailed(true)}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]"
-            />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(135deg,rgba(244,63,94,0.20),rgba(24,24,29,0.96)_48%,rgba(9,9,13,1))]">
-              <div className="grid place-items-center gap-2 text-center">
-                <div className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-white text-zinc-950 shadow-[0_16px_36px_rgba(0,0,0,0.28)]">
-                  <Play className="h-5 w-5 fill-current" />
-                </div>
-                <span className="rounded-md border border-white/10 bg-black/40 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-normal text-white/80 backdrop-blur">
-                  Video
-                </span>
-              </div>
-            </div>
-          )}
-          <VideoHoverPreview item={item} active={previewing} />
-          <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/58 via-black/0 to-black/0 opacity-80" />
-          <div className="pointer-events-none absolute bottom-2 right-2 z-30 rounded-md bg-black/70 px-2 py-1 text-xs font-bold text-white/90 backdrop-blur">
-            {item.duration || "12:00"}
-          </div>
-          <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center opacity-0 transition group-hover:opacity-100">
-            <div className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white text-zinc-950 shadow-[0_16px_36px_rgba(0,0,0,0.28)]">
-              <Play className="h-5 w-5 fill-current" />
-            </div>
-          </div>
-        </div>
-      </Link>
-
-      <div className="min-w-0 pt-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <span className="truncate">{item.genres[0] || item.rating}</span>
-          <span className="h-1 w-1 shrink-0 rounded-full bg-muted-foreground/45" />
-          <span className="flex shrink-0 items-center gap-1">
-            <Eye className="h-3.5 w-3.5" />
-            {formatCompactCount(getViewCount(item))}
-          </span>
-          <span className="flex shrink-0 items-center gap-1">
-            <ThumbsUp className={`h-3.5 w-3.5 ${liked ? "fill-primary text-primary" : ""}`} />
-            {formatCompactCount(getLikeCount(item, liked))}
-          </span>
-        </div>
-        <Link to={watchPath} className="mt-1 line-clamp-2 text-sm font-bold leading-5 text-foreground/95 transition hover:text-primary">
-          {item.title}
-        </Link>
-      </div>
-    </article>
-  );
+  return <ContentCard item={item} />;
 }
 
 export default function Search() {
@@ -234,8 +166,8 @@ export default function Search() {
               id="searchbox"
               value={q}
               onChange={(event) => setQ(event.target.value)}
-              placeholder="Türkçe reels, amatör veya kategori ara"
-              className="h-16 w-full rounded-md border border-primary/20 bg-black/50 pl-12 pr-14 text-lg font-bold text-foreground shadow-[0_16px_44px_rgba(0,0,0,0.34)] outline-none transition placeholder:text-muted-foreground focus:border-primary/60 focus:bg-black/60 focus:ring-4 focus:ring-primary/10 md:text-2xl"
+              placeholder="Türkçe video, amatör, kategori veya başlık ara..."
+              className="h-[72px] w-full rounded-2xl border border-primary/25 bg-[#101014] pl-12 pr-14 text-lg font-bold text-foreground shadow-[0_16px_44px_rgba(0,0,0,0.34)] outline-none transition placeholder:text-muted-foreground focus:border-primary/60 focus:bg-black/60 focus:ring-4 focus:ring-primary/10 md:text-2xl"
             />
             {q && (
               <button
@@ -249,8 +181,8 @@ export default function Search() {
             )}
           </div>
 
-          <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <div className="mt-5 flex flex-col gap-4">
+            <div className="flex min-w-0 w-full gap-2 overflow-x-auto pb-2 scrollbar-hide">
               {genres.map((genre) => (
                 <button
                   key={genre}
@@ -267,7 +199,7 @@ export default function Search() {
               ))}
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="grid grid-cols-3 rounded-lg border border-white/10 bg-white/[0.045] p-1">
                 {TYPE_FILTERS.map(({ value, label }) => (
                   <button
@@ -324,7 +256,7 @@ export default function Search() {
         </div>
 
         {visibleItems.length ? (
-          <div className="grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {visibleItems.map((title) => (
               <SearchResultCard key={title.id} item={title} />
             ))}

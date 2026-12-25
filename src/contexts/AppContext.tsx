@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState, useCallback, type Dispatch, type SetStateAction } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, hasSupabaseCredentials } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type WatchProfile = { id: string; name: string; color: string; kids: boolean };
@@ -91,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Auth
   useEffect(() => {
+    if (!hasSupabaseCredentials) { setLoading(false); return; }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
       setUser(s?.user ?? null);
@@ -100,8 +101,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     });
     supabase.auth.getSession().then(({ data: { session: s } }) => {
-      setSession(s); setUser(s?.user ?? null); setLoading(false);
-    });
+      setSession(s); setUser(s?.user ?? null);
+    }).catch((error) => {
+      console.warn("Session restoration failed:", error);
+    }).finally(() => setLoading(false));
     return () => subscription.unsubscribe();
   }, []);
 

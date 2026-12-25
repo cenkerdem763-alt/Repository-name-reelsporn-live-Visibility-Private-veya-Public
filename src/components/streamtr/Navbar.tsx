@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown, LogOut, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/contexts/AppContext";
@@ -10,6 +10,7 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { user, profile, logout } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30);
@@ -35,15 +36,12 @@ export function Navbar() {
           </span>
         </Link>
 
-        <div className="flex justify-center">
-          <button
-            onClick={() => navigate("/ara")}
-            className="flex h-10 w-full max-w-[540px] items-center gap-3 rounded-md border border-primary/20 bg-black/60 px-4 text-left text-sm text-white/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_12px_34px_rgba(0,0,0,0.25)] backdrop-blur transition hover:border-primary/50 hover:bg-card hover:text-foreground"
-            aria-label="Ara"
-          >
-            <Search className="h-5 w-5 shrink-0" />
-            <span className="hidden sm:block">Türkçe reels, amatör veya kategori ara</span>
-          </button>
+        <div className="flex justify-end">
+          {location.pathname !== "/" && (
+            <button type="button" onClick={() => navigate("/ara")} aria-label="Video ara" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#151518] text-zinc-300 transition hover:border-primary/40 hover:text-white">
+              <Search className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         <div className="ml-auto flex items-center gap-2 md:gap-4">
@@ -57,7 +55,6 @@ export function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 bg-popover border-border">
                 <DropdownMenuItem onClick={() => navigate("/listem")}>Listem</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/admin")}>Yönetim Paneli</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => { logout(); navigate("/"); }}>
                   <LogOut className="mr-2 h-4 w-4" /> Çıkış Yap

@@ -5,16 +5,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppProvider } from "@/contexts/AppContext";
 import { AppShell } from "@/components/streamtr/AppShell";
-import Login from "./pages/streamtr/Login";
 import Home from "./pages/streamtr/Home";
 import Detail from "./pages/streamtr/Detail";
 import Player from "./pages/streamtr/Player";
+import PlayerTest from "./pages/streamtr/PlayerTest";
 import Search from "./pages/streamtr/Search";
 import Listem from "./pages/streamtr/Listem";
 import Browse from "./pages/streamtr/Browse";
-import Admin from "./pages/streamtr/Admin";
 import InfoPage from "./pages/streamtr/InfoPage";
-import SeoArticlePage from "./pages/streamtr/SeoArticlePage";
+import LegalNotice from "./pages/streamtr/LegalNotice";
 import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
@@ -27,10 +26,11 @@ const App = () => (
       <BrowserRouter>
         <AppProvider>
           <Routes>
-            <Route path="/giris" element={<Login />} />
+            <Route path="/giris" element={<Navigate to="/" replace />} />
             <Route path="/eposta-kontrol" element={<Navigate to="/" replace />} />
             <Route path="/profiller" element={<Navigate to="/" replace />} />
             <Route path="/izle/:id" element={<Player />} />
+            <Route path="/player-test" element={<PlayerTest />} />
             <Route element={<AppShell />}>
               <Route path="/" element={<Home />} />
               <Route path="/icerik/:id" element={<Detail />} />
@@ -40,14 +40,14 @@ const App = () => (
               <Route path="/amator" element={<Browse />} />
               <Route path="/trend" element={<Browse />} />
               <Route path="/yeni" element={<Browse />} />
-              <Route path="/rehber" element={<SeoArticlePage />} />
-              <Route path="/rehber/:slug" element={<SeoArticlePage />} />
+              <Route path="/rehber" element={<Navigate to="/" replace />} />
+              <Route path="/rehber/:slug" element={<Navigate to="/" replace />} />
               <Route path="/diziler" element={<Navigate to="/amator" replace />} />
               <Route path="/filmler" element={<Navigate to="/turkce" replace />} />
               <Route path="/reklam-iletisim" element={<InfoPage />} />
               <Route path="/hakkimizda" element={<InfoPage />} />
               <Route path="/gizlilik" element={<InfoPage />} />
-              <Route path="/admin" element={<Admin />} />
+              <Route path="/yasal-uyari" element={<LegalNotice />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

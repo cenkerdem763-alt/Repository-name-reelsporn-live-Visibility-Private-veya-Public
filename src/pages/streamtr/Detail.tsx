@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ProviderEmbedFrame } from "@/components/streamtr/ProviderEmbedFrame";
 import { Link, useParams } from "react-router-dom";
 import { CheckCircle2, Eye, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,51 +7,9 @@ import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { useApp } from "@/contexts/AppContext";
 import { useTitle, useAllTitles } from "@/hooks/useContent";
-import { normalizePlayableSource, type Title } from "@/data/content";
+import type { Title } from "@/data/content";
 import { formatCompactCount, getLikeCount, getLikeRate, getViewCount } from "@/lib/engagement";
-import { getDirectPlaybackSource } from "@/lib/playbackSource";
-
-const relatedTestItems: Title[] = [
-  {
-    id: "test-related-1",
-    title: "TEST video alanı 1",
-    poster: "/content/poster-1.jpg",
-    backdrop: "/content/hero-1.jpg",
-    year: 2026,
-    duration: "12:00",
-    rating: "18+",
-    genres: ["TEST"],
-    description: "Yayın kaynağı bekleniyor.",
-    match: 90,
-    type: "film",
-  },
-  {
-    id: "test-related-2",
-    title: "TEST video alanı 2",
-    poster: "/content/poster-2.jpg",
-    backdrop: "/content/hero-2.jpg",
-    year: 2026,
-    duration: "15:30",
-    rating: "18+",
-    genres: ["TEST"],
-    description: "Yayın kaynağı bekleniyor.",
-    match: 90,
-    type: "film",
-  },
-  {
-    id: "test-related-3",
-    title: "TEST video alanı 3",
-    poster: "/content/poster-3.jpg",
-    backdrop: "/content/hero-3.jpg",
-    year: 2026,
-    duration: "09:45",
-    rating: "18+",
-    genres: ["TEST"],
-    description: "Yayın kaynağı bekleniyor.",
-    match: 90,
-    type: "film",
-  },
-];
+import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
 
@@ -61,9 +18,9 @@ function absoluteUrl(value: string) {
   return `${SITE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 }
 
-function RelatedCard({ item, test }: { item: Title; test?: boolean }) {
+function RelatedCard({ item }: { item: Title }) {
   const image = item.backdrop || item.poster || "/placeholder.svg";
-  const to = test ? "/admin" : `/icerik/${item.id}`;
+  const to = `/icerik/${item.id}`;
   const [previewing, setPreviewing] = useState(false);
 
   return (
@@ -77,16 +34,10 @@ function RelatedCard({ item, test }: { item: Title; test?: boolean }) {
     >
       <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-secondary">
         <img src={image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
-        {!test && <VideoHoverPreview item={item} active={previewing} />}
-        {test && <div className="absolute inset-0 bg-black/40" />}
+        <VideoHoverPreview item={item} active={previewing} />
         <div className="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
           {item.duration || "12:00"}
         </div>
-        {test && (
-          <div className="absolute left-2 top-2 rounded-md bg-primary/90 px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
-            TEST
-          </div>
-        )}
       </div>
       <div className="min-w-0">
         <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-foreground/95 group-hover:text-primary">{item.title}</h3>
@@ -96,7 +47,7 @@ function RelatedCard({ item, test }: { item: Title; test?: boolean }) {
         </div>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <Eye className="h-3.5 w-3.5" />
-          {test ? "kaynak bekliyor" : formatCompactCount(getViewCount(item))}
+          {formatCompactCount(getViewCount(item))}
         </div>
       </div>
     </Link>
@@ -114,9 +65,9 @@ export default function Detail() {
 
   const fav = favorites.includes(item.id);
   const videoSrc = getDirectPlaybackSource(item);
+  const embedSrc = getEmbedPlaybackSource(item);
   const cover = item.backdrop || item.poster || "/placeholder.svg";
-  const related = titles.filter((title) => title.id !== item.id).slice(0, 10);
-  const relatedItems = related.length ? related : relatedTestItems;
+  const related = titles.filter((title) => title.id !== item.id).sort((a, b) => Number(b.genres.some(g => item.genres.includes(g))) - Number(a.genres.some(g => item.genres.includes(g)))).slice(0, 10);
   const liked = likedTitles.includes(item.id);
   const viewCount = getViewCount(item);
   const likeCount = getLikeCount(item, liked);
@@ -130,8 +81,8 @@ export default function Detail() {
     name: item.title,
     description: seoDescription,
     thumbnailUrl: [absoluteUrl(cover)],
-    uploadDate: `${Number.isFinite(item.year) ? item.year : new Date().getFullYear()}-01-01T00:00:00+03:00`,
     contentUrl: videoSrc ? absoluteUrl(videoSrc) : undefined,
+    embedUrl: embedSrc || undefined,
   };
 
   return (
@@ -144,11 +95,12 @@ export default function Detail() {
         type="video.other"
         jsonLd={videoSchema}
       />
+      <nav aria-label="Sayfa yolu" className="mx-auto mb-5 flex max-w-[1480px] flex-wrap items-center gap-2 text-xs text-zinc-400"><Link to="/" className="hover:text-white">Ana sayfa</Link><span>/</span><Link to="/turkce" className="hover:text-white">Türkçe videolar</Link><span>/</span><span className="max-w-xs truncate text-zinc-200">{item.title}</span></nav>
       <div className="mx-auto grid max-w-[1480px] gap-8 xl:grid-cols-[minmax(0,1fr)_25rem]">
         <section className="min-w-0">
           <div className="overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_18px_48px_rgba(0,0,0,0.26)]">
             <div className="relative aspect-video bg-black">
-              {videoSrc?.includes("eporner.com/embed/") ? <ProviderEmbedFrame src={videoSrc} title={item.title} /> : videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
+              {videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : embedSrc ? <iframe src={embedSrc} title={`${item.title} video oynatıcı`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" className="h-full w-full border-0" /> : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
             </div>
           </div>
 
@@ -169,6 +121,7 @@ export default function Detail() {
             </div>
           </div>
 
+          <section className="mt-4 rounded-xl border border-white/10 bg-white/[.025] p-4"><h2 className="text-sm font-bold text-white">Video hakkında</h2><p className="mt-2 text-sm leading-6 text-zinc-400">{seoDescription}</p><p className="mt-2 text-xs leading-5 text-zinc-500">Başlık ve etiketler üçüncü taraf kaynaktan alınabilir; video içeriğinin dili yalnızca bu etiketlerle doğrulanamaz.</p><div className="mt-4 flex flex-wrap gap-2">{[{to:"/turkce",label:"Türkçe videolar"},{to:"/amator",label:"Amatör"},{to:"/trend",label:"Öne çıkanlar"},{to:"/yeni",label:"Yeni videolar"}].map(link => <Link key={link.to} to={link.to} className="rounded-full border border-white/10 bg-black/25 px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-primary/40 hover:text-white">{link.label}</Link>)}</div></section>
           <div className="mt-4 flex flex-wrap items-stretch gap-4 border-b border-white/10 pb-5">
             <a
               href="https://www.sosyalbetturkey.com/"
@@ -179,10 +132,7 @@ export default function Detail() {
             >
               <div className="absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-primary/30 blur-sm" />
               <div className="relative flex flex-col items-center">
-                <span className="text-3xl font-black uppercase tracking-[0.34em] text-white drop-shadow-[0_0_10px_rgba(244,63,94,0.95)] md:text-4xl">
-                  C.E
-                </span>
-                <span className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/42">
+                <span className="text-sm font-bold uppercase tracking-[0.18em] text-white/60">
                   Reklam Alanı
                 </span>
               </div>
@@ -221,14 +171,14 @@ export default function Detail() {
           </div>
         </section>
 
-        <aside className="min-w-0">
+        {related.length > 0 && <aside className="min-w-0">
           <h2 className="mb-4 text-lg font-extrabold">Benzer videolar</h2>
           <div className="space-y-4">
-            {relatedItems.map((title) => (
-              <RelatedCard key={title.id} item={title} test={title.id.startsWith("test-related-")} />
+            {related.map((title) => (
+              <RelatedCard key={title.id} item={title} />
             ))}
           </div>
-        </aside>
+        </aside>}
       </div>
     </main>
   );

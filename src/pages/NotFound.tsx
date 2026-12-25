@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { Seo } from "@/components/streamtr/Seo";
 
 const NotFound = () => {
   const location = useLocation();
@@ -10,11 +11,12 @@ const NotFound = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted">
+      <Seo title="Sayfa bulunamadı | ReelsPorn" description="Aradığınız sayfa bulunamadı." path={location.pathname} robots="noindex,follow" />
       <div className="text-center">
         <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
+        <p className="mb-4 text-xl text-muted-foreground">Sayfa bulunamadı.</p>
         <a href="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
+          Ana sayfaya dön
         </a>
       </div>
     </div>
