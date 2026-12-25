@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, Eye, Heart, ThumbsUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ShareMenu } from "@/components/streamtr/ShareMenu";
+import { Eye } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
-import { useApp } from "@/contexts/AppContext";
 import { useTitle, useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
-import { formatCompactCount, getLikeCount, getLikeRate, getViewCount } from "@/lib/engagement";
+import { formatCompactCount, getViewCount } from "@/lib/engagement";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
@@ -42,8 +39,7 @@ function RelatedCard({ item }: { item: Title }) {
       <div className="min-w-0">
         <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-foreground/95 group-hover:text-primary">{item.title}</h3>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <span>{item.genres[0] || "ReelsPorn"}</span>
-          <CheckCircle2 className="h-3 w-3 text-primary" />
+          <span>{item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "Video"}</span>
         </div>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <Eye className="h-3.5 w-3.5" />
@@ -58,21 +54,15 @@ export default function Detail() {
   const { id = "" } = useParams();
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
-  const { favorites, likedTitles, toggleFavorite, toggleLike } = useApp();
 
   if (isLoading) return <div className="pt-32 px-10 text-muted-foreground">Yükleniyor...</div>;
   if (!item) return <div className="pt-32 px-10">İçerik bulunamadı.</div>;
 
-  const fav = favorites.includes(item.id);
   const videoSrc = getDirectPlaybackSource(item);
   const embedSrc = getEmbedPlaybackSource(item);
   const cover = item.backdrop || item.poster || "/placeholder.svg";
   const related = titles.filter((title) => title.id !== item.id).sort((a, b) => Number(b.genres.some(g => item.genres.includes(g))) - Number(a.genres.some(g => item.genres.includes(g)))).slice(0, 10);
-  const liked = likedTitles.includes(item.id);
   const viewCount = getViewCount(item);
-  const likeCount = getLikeCount(item, liked);
-  const likeRate = getLikeRate(item, liked);
-  const shareUrl = typeof window === "undefined" ? `/icerik/${item.id}` : `${window.location.origin}/icerik/${item.id}`;
   const seoDescription = item.description || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.`;
   const seoPath = `/icerik/${item.id}`;
   const videoSchema = {
@@ -111,13 +101,9 @@ export default function Detail() {
                 <Eye className="h-4 w-4" />
                 {formatCompactCount(viewCount)} görüntülenme
               </span>
-              <span className="flex items-center gap-1">
-                <ThumbsUp className="h-4 w-4" />
-                {formatCompactCount(likeCount)} beğeni
-              </span>
               <span>{item.year}</span>
               <span>{item.duration || "Video"}</span>
-              <span className="rounded border border-border px-1.5 py-0.5 text-xs">{item.rating || "18+"}</span>
+              <span>{item.rating || "18+"}</span>
             </div>
           </div>
 
@@ -138,36 +124,6 @@ export default function Detail() {
               </div>
             </a>
 
-            <div className="grid w-full grid-cols-3 gap-2 md:flex md:w-auto md:items-center">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => toggleLike(item.id)}
-                className={`gap-2 px-2 md:px-3 ${liked ? "bg-primary/18 text-primary hover:bg-primary/24" : ""}`}
-              >
-                <ThumbsUp className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
-                <span className="hidden sm:inline">{liked ? "Beğenildi" : "Beğen"}</span>
-                <span className="sm:hidden">{formatCompactCount(likeCount)}</span>
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => toggleFavorite(item.id)} className="gap-2 px-2 md:px-3">
-                <Heart className={`h-4 w-4 ${fav ? "fill-primary text-primary" : ""}`} />
-                {fav ? "Favoride" : "Favori"}
-              </Button>
-              <ShareMenu title={item.title} url={shareUrl} className="w-full px-2 md:w-auto md:px-3" />
-            </div>
-
-            <div className="basis-full rounded-md border border-white/10 bg-white/[0.025] px-3 py-3 md:flex md:items-center md:gap-4">
-              <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground md:w-40">
-                <span>Beğeni oranı</span>
-                <span className="text-primary">%{likeRate}</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10 md:mt-0 md:flex-1">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${likeRate}%` }} />
-              </div>
-              <div className="mt-2 text-xs font-semibold text-muted-foreground md:mt-0">
-                {formatCompactCount(likeCount)} kişi beğendi
-              </div>
-            </div>
           </div>
         </section>
 

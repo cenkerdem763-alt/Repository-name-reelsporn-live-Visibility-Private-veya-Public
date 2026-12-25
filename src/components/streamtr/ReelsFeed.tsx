@@ -230,8 +230,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
               <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 pb-2 pt-3">
                 {index === feed.length - 1 && canLoadMore && onLoadMore && <div className="mb-2 flex justify-center"><button type="button" onClick={onLoadMore} disabled={loadingMore} className="rounded-lg border border-white/15 bg-black/55 px-4 py-2 text-xs font-semibold disabled:opacity-50">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button></div>}
                 <div className="pointer-events-none mb-2">
-                  <div className="mb-1 text-[10px] font-semibold text-white/75">{item.genres[0] ? displayVideoGenre(item.genres[0]) : "Video"}</div>
                   <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
+                  <div className="mt-1 flex items-center gap-2 text-[10px] text-white/70">
+                    <span>{item.rating || "18+"}</span>
+                    {item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) && <span>{displayVideoGenre(item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "")}</span>}
+                  </div>
                 </div>
                 {!isEmbed && !unavailable ? (
                   <div className="flex items-center gap-2">

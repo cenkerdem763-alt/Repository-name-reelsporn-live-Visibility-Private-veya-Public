@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, BadgeCheck, Clock3, Eye, Heart, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward,
-  ThumbsUp, Volume2, VolumeX,
+  ArrowLeft, Eye, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward,
+  Volume2, VolumeX,
 } from "lucide-react";
-import { ShareMenu } from "@/components/streamtr/ShareMenu";
 import { useApp } from "@/contexts/AppContext";
 import { useAllTitles, useTitle } from "@/hooks/useContent";
 import { normalizePlayableSource, type Title } from "@/data/content";
-import { formatCompactCount, getLikeCount, getViewCount } from "@/lib/engagement";
+import { formatCompactCount, getViewCount } from "@/lib/engagement";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 import { attachPlayback } from "@/lib/playerEngine";
 
@@ -112,7 +111,7 @@ export default function Player() {
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
   const nav = useNavigate();
-  const { favorites, likedTitles, toggleFavorite, toggleLike, updateProgress } = useApp();
+  const { updateProgress } = useApp();
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(true);
@@ -127,8 +126,6 @@ export default function Player() {
   const [rate, setRate] = useState(1);
   const [showSettings, setShowSettings] = useState(false);
   const hideTimer = useRef<number | null>(null);
-  const fav = item ? favorites.includes(item.id) : false;
-  const liked = item ? likedTitles.includes(item.id) : false;
 
   const related = useMemo(() => {
     if (!item) return [];
@@ -242,8 +239,6 @@ export default function Player() {
   const cover = item.backdrop || item.poster || "/placeholder.svg";
   const embedSrc = getEmbedPlaybackSource(item);
   const viewCount = getViewCount(item);
-  const likeCount = getLikeCount(item, liked);
-  const shareUrl = typeof window === "undefined" ? `/icerik/${item.id}` : `${window.location.origin}/icerik/${item.id}`;
 
   return (
     <div
@@ -291,20 +286,8 @@ export default function Player() {
         <div className="pointer-events-auto absolute left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-start justify-between gap-3 md:left-6 md:right-6">
           <button onClick={() => nav(-1)} className="flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
             <ArrowLeft className="h-5 w-5 shrink-0" />
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-extrabold md:text-base">{item.title}</span>
-              <span className="hidden text-xs text-white/58 sm:block">{item.duration || "Video"} / {item.rating || "18+"}</span>
-            </span>
+            <span className="text-sm font-semibold">Geri</span>
           </button>
-          <div className="flex shrink-0 items-center gap-2">
-            <PlayerIconButton label={liked ? "Beğeniyi kaldır" : "Beğen"} onClick={() => toggleLike(item.id)} active={liked} className="h-10 w-10">
-              <ThumbsUp className={`h-[18px] w-[18px] ${liked ? "fill-current" : ""}`} />
-            </PlayerIconButton>
-            <PlayerIconButton label={fav ? "Favoriden çıkar" : "Favori"} onClick={() => toggleFavorite(item.id)} active={fav} className="h-10 w-10">
-              <Heart className={`h-[18px] w-[18px] ${fav ? "fill-current" : ""}`} />
-            </PlayerIconButton>
-            <ShareMenu title={item.title} url={shareUrl} variant="icon" className="hidden h-10 w-10 sm:grid" />
-          </div>
         </div>
 
         <div className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 md:flex">
@@ -325,17 +308,13 @@ export default function Player() {
         </div>
 
         <div className="pointer-events-auto absolute inset-x-0 bottom-0 space-y-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6">
-          <div className="hidden max-w-3xl md:block">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-white/68">
-              <span>{item.genres[0] || "ReelsPorn"}</span>
-              <span>/</span>
-              <span>{item.year}</span>
-              <span>/</span>
+          <div className="max-w-3xl">
+            <h1 className="line-clamp-1 text-sm font-semibold leading-tight text-white md:text-xl">{item.title}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/65 md:text-xs">
+              <span>{item.rating || "18+"}</span>
+              {item.duration && item.duration !== "Video" && <span>{item.duration}</span>}
               <span>{formatCompactCount(viewCount)} görüntülenme</span>
-              <span>/</span>
-              <span>{formatCompactCount(likeCount)} beğeni</span>
             </div>
-            <h1 className="line-clamp-1 text-xl font-extrabold leading-tight text-white">{item.title}</h1>
           </div>
           <input
             type="range" min={0} max={duration || 0} value={time}

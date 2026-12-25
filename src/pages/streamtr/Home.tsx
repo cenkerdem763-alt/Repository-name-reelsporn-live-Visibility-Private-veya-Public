@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, Heart, MoreVertical, Play, Search as SearchIcon, ThumbsUp } from "lucide-react";
+import { Eye, Play, Search as SearchIcon } from "lucide-react";
 import { ReelsFeed } from "@/components/streamtr/ReelsFeed";
-import { useApp } from "@/contexts/AppContext";
 import { Seo } from "@/components/streamtr/Seo";
-import { ShareMenu } from "@/components/streamtr/ShareMenu";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
@@ -14,7 +12,7 @@ import { formatCompactCount, getLikeCount, getViewCount } from "@/lib/engagement
 const WEEKLY_BEST_CHIP = "Haftanın En İyileri";
 const categoryChips = [WEEKLY_BEST_CHIP, "Türkçe Reels", "Amatör", "Trend Reels", "Yeni", "Popüler"];
 const categoryDescriptions: Record<string, string> = {
-  [WEEKLY_BEST_CHIP]: "Türkçe yetişkin video kataloğunda öne çıkan içerikleri keşfedin. İzlenme ve beğeni bilgilerine göre sıralanan videoları inceleyebilir, beğendiklerinizi listenize ekleyebilirsiniz.",
+  [WEEKLY_BEST_CHIP]: "Türkçe yetişkin video kataloğunda öne çıkan içerikleri keşfedin. İzlenme ve beğeni bilgilerine göre sıralanan videoları inceleyebilirsiniz.",
   "Türkçe Reels": "Türkçe olarak etiketlenmiş kısa video ve reels içeriklerini bir arada inceleyin. Mobil uyumlu oynatıcı ve video detay sayfalarıyla kataloğu keşfedin.",
   "Amatör": "Amatör olarak etiketlenen Türkçe yetişkin videolarını bu bölümde bulabilirsiniz. Başlıklara, video sürelerine ve içerik etiketlerine göz atın.",
   "Trend Reels": "Türkçe video kataloğundaki öne çıkan reels içeriklerini keşfedin. Popüler başlıkları inceleyip ilginizi çeken videolara geçebilirsiniz.",
@@ -23,7 +21,7 @@ const categoryDescriptions: Record<string, string> = {
   "HD": "HD olarak etiketlenen içerikleri ve yüksek çözünürlüklü video seçeneklerini keşfedin. Görüntü kalitesi kaynak videoya ve oynatıcıya bağlıdır.",
   "Kısa Video": "Kısa videoları ve Türkçe reels içeriklerini keşfedin. Süre bilgilerini kontrol ederek izlemek istediğiniz videoyu seçin.",
   "Model": "Model etiketiyle ilişkili Türkçe yetişkin video başlıklarını bir arada inceleyin. Video detayları ve kategoriler arasında gezinin.",
-  "Koleksiyon": "Türkçe yetişkin videoları farklı başlıklar ve etiketler üzerinden keşfedin. Favorilerinizi kaydedip koleksiyonunuzu oluşturun.",
+  "Koleksiyon": "Türkçe yetişkin videoları farklı başlıklar ve etiketler üzerinden keşfedin. Kataloğa göz atın.",
 };
 
 const PAGE_SIZE = 24;
@@ -52,16 +50,11 @@ function getItemsForChip(titles: Title[], chip: string) {
 }
 
 function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id: string) => void }) {
-  const { favorites, likedTitles, toggleFavorite, toggleLike } = useApp();
   const image = item.backdrop || item.poster || "/placeholder.svg";
   const hasImage = image !== "/placeholder.svg";
   const [previewing, setPreviewing] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const fav = favorites.includes(item.id);
-  const liked = likedTitles.includes(item.id);
-  const shareUrl = typeof window === "undefined" ? `/icerik/${item.id}` : `${window.location.origin}/icerik/${item.id}`;
   const duration = item.duration && item.duration !== "Video" ? item.duration : undefined;
-  const primaryGenre = item.genres.find(Boolean) || "Video";
+  const primaryGenre = item.genres.find(genre => genre && !/^HD$/i.test(genre.trim()));
 
   return (
     <article
@@ -82,10 +75,6 @@ function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id:
           )}
           <VideoHoverPreview item={item} active={previewing} />
           <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
-          <div className="pointer-events-none absolute left-2.5 top-2.5 z-30 flex items-center gap-1.5">
-            <span className="rounded-md border border-white/15 bg-black/70 px-2 py-1 text-[10px] font-extrabold tracking-[0.08em] text-white backdrop-blur-md">18+</span>
-          </div>
-          {duration && <span className="pointer-events-none absolute bottom-2.5 right-2.5 z-30 rounded-md bg-black/85 px-2 py-1 text-[11px] font-bold tabular-nums text-white shadow-sm">{duration}</span>}
           <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
             <span className="grid h-12 w-12 translate-y-1 place-items-center rounded-full border border-white/25 bg-black/45 text-white opacity-0 shadow-[0_12px_34px_rgba(0,0,0,.3)] backdrop-blur-md transition-all duration-200 group-hover:translate-y-0 group-hover:scale-110 group-hover:bg-primary group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
               <Play className="ml-0.5 h-5 w-5 fill-current" />
@@ -93,31 +82,13 @@ function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id:
           </div>
         </div>
       </Link>
-      <div className="px-1.5 pb-2 pt-3 sm:px-2">
-        <div className="flex min-w-0 items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <Link to={`/icerik/${item.id}`} className="line-clamp-2 min-h-[2.65rem] text-[14px] font-semibold leading-[1.35rem] tracking-[-.01em] text-zinc-100 transition-colors hover:text-white focus-visible:text-primary" title={displayVideoTitle(item)}>
-              {displayVideoTitle(item)}
-            </Link>
-            <div className="mt-2 flex min-w-0 items-center gap-2 text-[11px] font-medium text-zinc-400">
-              <span className="max-w-[45%] truncate rounded-md bg-white/[.065] px-2 py-1 text-zinc-300">{displayVideoGenre(primaryGenre)}</span>
-              <span className="ml-auto inline-flex shrink-0 items-center gap-1"><Eye className="h-3.5 w-3.5" />{formatCompactCount(getViewCount(item))}</span>
-              <span className="inline-flex shrink-0 items-center gap-1"><ThumbsUp className="h-3.5 w-3.5" />{formatCompactCount(getLikeCount(item, liked))}</span>
-            </div>
-          </div>
-          <div className="relative shrink-0">
-            <button type="button" onClick={() => setMenuOpen(open => !open)} aria-label="Video seçenekleri" aria-expanded={menuOpen} className="grid h-9 w-9 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/10 hover:text-white">
-              <MoreVertical className="h-[18px] w-[18px]" />
-            </button>
-            {menuOpen && (
-              <div className="absolute right-0 top-10 z-50 w-48 overflow-hidden rounded-xl border border-white/15 bg-[#202026] p-1.5 text-sm shadow-[0_18px_46px_rgba(0,0,0,.6)]">
-                <Link to={`/izle/${item.id}`} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-zinc-100 hover:bg-white/10"><Play className="h-4 w-4" />İzle</Link>
-                <button type="button" onClick={() => { toggleFavorite(item.id); setMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-zinc-100 hover:bg-white/10"><Heart className={`h-4 w-4 ${fav ? "fill-primary text-primary" : ""}`} />{fav ? "Favoriden çıkar" : "Favoriye ekle"}</button>
-                <button type="button" onClick={() => { toggleLike(item.id); setMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-zinc-100 hover:bg-white/10"><ThumbsUp className={`h-4 w-4 ${liked ? "fill-primary text-primary" : ""}`} />{liked ? "Beğeniyi kaldır" : "Beğen"}</button>
-                <ShareMenu title={displayVideoTitle(item)} url={shareUrl} variant="menu-item" onShared={() => setMenuOpen(false)} />
-              </div>
-            )}
-          </div>
+      <div className="min-w-0 px-1.5 pb-2 pt-2.5 sm:px-2">
+        <Link to={`/icerik/${item.id}`} className="line-clamp-2 text-sm font-semibold leading-5 text-zinc-100 hover:text-white" title={displayVideoTitle(item)}>{displayVideoTitle(item)}</Link>
+        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-400">
+          {primaryGenre && <span className="max-w-[45%] truncate">{displayVideoGenre(primaryGenre)}</span>}
+          {duration && <span className="tabular-nums">{duration}</span>}
+          <span>{item.rating || "18+"}</span>
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1"><Eye className="h-3.5 w-3.5" />{formatCompactCount(getViewCount(item))}</span>
         </div>
       </div>
     </article>
