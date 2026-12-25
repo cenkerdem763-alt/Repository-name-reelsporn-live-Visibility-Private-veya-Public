@@ -4,6 +4,7 @@ import { Eye, Play, Search as SearchIcon } from "lucide-react";
 import { ReelsFeed } from "@/components/streamtr/ReelsFeed";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
+import { VideoArtwork } from "@/components/streamtr/VideoArtwork";
 import { useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
@@ -49,9 +50,7 @@ function getItemsForChip(titles: Title[], chip: string) {
   return filtered;
 }
 
-function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id: string) => void }) {
-  const image = item.backdrop || item.poster || "/placeholder.svg";
-  const hasImage = image !== "/placeholder.svg";
+function VideoTile({ item }: { item: Title }) {
   const [previewing, setPreviewing] = useState(false);
   const duration = item.duration && item.duration !== "Video" ? item.duration : undefined;
   const primaryGenre = item.genres.find(genre => genre && !/^HD$/i.test(genre.trim()));
@@ -66,13 +65,7 @@ function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id:
     >
       <Link to={`/icerik/${item.id}`} className="block rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${item.title} videosunu aç`}>
         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#09090c]">
-          {hasImage ? (
-            <img src={image} alt={item.title} loading="lazy" decoding="async" onError={() => onArtworkError(item.id)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.055]" />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(ellipse_at_50%_20%,rgba(244,23,77,.16),transparent_65%),#09090c]">
-              <Play className="h-10 w-10 text-white/30" />
-            </div>
-          )}
+          <VideoArtwork item={item} />
           <VideoHoverPreview item={item} active={previewing} />
           <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
           <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
@@ -107,12 +100,10 @@ function getPageNumbers(currentPage: number, totalPages: number) {
 export default function Home() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [apiPages, setApiPages] = useState(1);
-  const { data: titles = [], isFetching: loadingMore, isError: catalogueError } = useAllTitles({ apiPages });
+  const { data: titles = [], isFetching, isError: catalogueError } = useAllTitles();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedChip, setSelectedChip] = useState(categoryChips[0]);
-  const [failedArtworkIds, setFailedArtworkIds] = useState<Set<string>>(() => new Set());
-  const visibleTitles = titles.filter((title) => !failedArtworkIds.has(title.id));
+  const visibleTitles = titles;
   const filteredTitles = getItemsForChip(visibleTitles, selectedChip);
   const sectionTitle = selectedChip === WEEKLY_BEST_CHIP ? "Keşfetmeye Başla" : selectedChip;
   const sectionDescription = categoryDescriptions[selectedChip] ?? categoryDescriptions[WEEKLY_BEST_CHIP];
@@ -128,15 +119,6 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const hideBrokenArtwork = (id: string) => {
-    setFailedArtworkIds((current) => {
-      if (current.has(id)) return current;
-      const next = new Set(current);
-      next.add(id);
-      return next;
-    });
-  };
-
   return (
     <>
       <Seo
@@ -144,7 +126,7 @@ export default function Home() {
         description="ReelsPorn'un 18+ içerik kataloğu, yayın ilkeleri, gizlilik ve içerik kaldırma bilgileri."
         path="/"
       />
-      <ReelsFeed items={visibleTitles} canLoadMore={apiPages < 40} loadingMore={loadingMore} onLoadMore={() => setApiPages(p => Math.min(40, p + 1))} />
+      <ReelsFeed items={visibleTitles} />
       <main className="hidden min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_44%,#020202_100%)] pb-20 md:block">
       <section className="border-b border-white/[.08] bg-[radial-gradient(ellipse_at_52%_-15%,rgba(244,33,78,.13),transparent_65%),#08080a] px-4 pb-5 pt-24 md:px-8">
         <div className="mx-auto max-w-[1480px]">
@@ -179,29 +161,17 @@ export default function Home() {
 
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:gap-5">
           {pageItems.map((item) => (
-            <VideoTile key={item.id} item={item} onArtworkError={hideBrokenArtwork} />
+            <VideoTile key={item.id} item={item} />
           ))}
         </section>
 
         {!pageItems.length && (
           <section className="flex min-h-44 items-center justify-center rounded-lg border border-white/10 bg-white/[0.025] px-5 text-center">
-            <p className="text-sm text-white/60">Bu kategoride henüz video yok.</p>
+            <p className="text-sm text-white/60">{isFetching ? "Videolar yükleniyor..." : "Bu kategoride henüz video yok."}</p>
           </section>
         )}
 
-        {apiPages < 40 && (
-          <div className="mt-8 flex flex-col items-center gap-3">
-            <button
-              type="button"
-              disabled={loadingMore}
-              onClick={() => setApiPages(pages => pages + 1)}
-              className="rounded-xl bg-primary px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_10px_28px_rgba(244,33,78,.16)] transition hover:brightness-110 disabled:opacity-60"
-            >
-              {loadingMore ? "Yeni videolar yükleniyor..." : "Daha fazla video yükle"}
-            </button>
-            {catalogueError && <p className="text-sm text-red-400">Yeni videolar alınamadı. Tekrar deneyin.</p>}
-          </div>
-        )}
+        {catalogueError && <p className="mt-5 text-sm text-red-400">Katalog alınamadı. Sayfayı yenileyin.</p>}
 
         {totalPages > 1 && (
           <nav className="mt-12 flex flex-wrap items-center justify-center gap-2" aria-label="Sayfalar">

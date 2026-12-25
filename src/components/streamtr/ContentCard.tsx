@@ -4,12 +4,10 @@ import { Play } from "lucide-react";
 import type { Title } from "@/data/content";
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
 import { VideoHoverPreview } from "./VideoHoverPreview";
+import { VideoArtwork } from "./VideoArtwork";
 
 export function ContentCard({ item, progress }: { item: Title; progress?: number }) {
   const [previewing, setPreviewing] = useState(false);
-  const [artworkFailed, setArtworkFailed] = useState(false);
-  const image = item.backdrop || item.poster;
-  const hasArtwork = Boolean(image && image !== "/placeholder.svg" && !artworkFailed);
   const duration = item.duration && item.duration !== "Video" ? item.duration : null;
   const genre = item.genres.find(value => value && !/^HD$/i.test(value.trim()));
 
@@ -21,13 +19,7 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
         onMouseEnter={() => setPreviewing(true)} onMouseLeave={() => setPreviewing(false)}
         onFocus={() => setPreviewing(true)} onBlur={() => setPreviewing(false)}>
         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#08080a]">
-          {hasArtwork ? (
-            <img src={image} alt={item.title} loading="lazy" decoding="async"
-              onError={() => setArtworkFailed(true)}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-          ) : (
-            <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_top,rgba(255,49,95,.14),#09090c_70%)]"><Play className="h-8 w-8 text-white/25" /></div>
-          )}
+          <VideoArtwork item={item} />
           <VideoHoverPreview item={item} active={previewing} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />
           <span className="pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">

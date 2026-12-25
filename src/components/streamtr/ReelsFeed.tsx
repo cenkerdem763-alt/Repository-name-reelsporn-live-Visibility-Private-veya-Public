@@ -5,6 +5,7 @@ import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
 import { StreamVideo } from "./StreamVideo";
+import { VideoArtwork } from "./VideoArtwork";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
@@ -212,7 +213,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             {feed.map((item,index) => !hasRiskyDiscoveryLabel(item) ? (
               <article key={item.id} className="min-w-0">
                 <button type="button" onClick={()=>openFeed(index)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
-                  <img src={item.backdrop || item.poster || "/placeholder.svg"} loading="lazy" decoding="async" alt="" className="h-full w-full object-cover" />
+                  <VideoArtwork item={item} />
                   <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white"><Play className="h-4 w-4 fill-current" /></span>
                 </button>
                 <button type="button" onClick={()=>openFeed(index)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
@@ -246,7 +247,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
               {isEmbed ? (
                 <div className="absolute inset-0 flex items-center justify-center px-3 pb-24 pt-24">
                   <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-                    <img src={cover} alt="" loading={selected ? "eager" : "lazy"} decoding="async" className="h-full w-full object-cover" />
+                    <VideoArtwork item={item} eager={selected} />
                     <button type="button" onClick={() => navigate(`/izle/${encodeURIComponent(item.id)}`)} aria-label="Videoyu oynat" className="absolute inset-0 z-10 grid place-items-center bg-black/20">
                       <span className="grid h-12 w-12 place-items-center rounded-full bg-black/60"><Play className="h-5 w-5 fill-white" /></span>
                     </button>
