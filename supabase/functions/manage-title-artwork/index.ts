@@ -84,7 +84,7 @@ async function fetchImage(url: string) {
     signal: controller.signal,
     headers: {
       Accept: "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
-      "User-Agent": "Mozilla/5.0 (compatible; VizyonKeyfiArtworkBot/1.0)",
+      "User-Agent": "Mozilla/5.0 (compatible; ReelspornArtworkBot/1.0)",
     },
   }).finally(() => clearTimeout(timeout));
 

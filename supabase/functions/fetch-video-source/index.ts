@@ -280,7 +280,7 @@ Deno.serve(async (req) => {
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     const response = await fetch(safeUrl, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; VizyonKeyfiSourceBot/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; ReelspornSourceBot/1.0)",
         Accept: "application/json,application/rss+xml,application/xml,text/xml,text/html,application/xhtml+xml",
       },
       redirect: "follow",

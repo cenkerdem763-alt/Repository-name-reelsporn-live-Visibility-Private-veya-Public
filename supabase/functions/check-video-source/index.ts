@@ -74,7 +74,7 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}) {
     ...init,
     signal: controller.signal,
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; VizyonKeyfiPlaybackBot/1.0)",
+      "User-Agent": "Mozilla/5.0 (compatible; ReelspornPlaybackBot/1.0)",
       ...(init.headers || {}),
     },
   }).finally(() => clearTimeout(timeout));
