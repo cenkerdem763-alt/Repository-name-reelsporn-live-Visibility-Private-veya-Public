@@ -8,10 +8,11 @@ import { StreamVideo } from "./StreamVideo";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
-type FeedMode = "all" | "turkish" | "new" | "featured";
-const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"}];
+type FeedMode = "all" | "turkish" | "new" | "featured" | "short";
+const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"},{id:"short",label:"Kısa videolar"}];
 const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
 const isTurkish = (item:Title) => [item.title,...item.genres].some(value => /\b(turk|turkce|turkish)\b/.test(normalizeSearch(value)));
+const isShort = (item:Title) => {const duration=(item.duration||"").trim();const parts=duration.split(":").map(Number);return normalizeSearch(duration)==="kisa video"||item.genres.some(g=>normalizeSearch(g)==="kisa video")||(/^\d{1,2}:\d{2}$/.test(duration)&&parts[0]*60+parts[1]<=180);};
 // Do not promote labels that indicate potentially unauthorized intimate material.
 const riskyDiscoveryLabel = (value:string) => /\b(ifsa|ifsalar|leak|leaked|leaks|gizli cekim|izinsiz|sizdirilmis)\b/.test(normalizeSearch(value));
 const hasRiskyDiscoveryLabel = (item:Title) => [item.title,...item.genres].some(riskyDiscoveryLabel);
@@ -55,6 +56,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       (category === ALL || item.genres.includes(category)) &&
       (mode !== "featured" || item.featured) &&
       (mode !== "turkish" || isTurkish(item)) &&
+      (mode !== "short" || isShort(item)) &&
       (!q || [item.title, ...item.genres, item.description].some(value => normalizeSearch(value || "").includes(q)))
     );
     // The catalogue is received in newest-first order; stable year sorting preserves that order.
@@ -265,9 +267,9 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#ff496c] px-3 text-xs font-bold text-[#101014]">Ara</button>
           </form>
         </div>
-        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto scrollbar-hide" aria-label="Hızlı kategoriler">
-          {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}>{label}</button>)}
-          <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className="flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-black/50 px-3.5 py-2 text-xs font-bold text-white/85"><Compass className="h-3.5 w-3.5"/> Kategoriler</button>
+        <div className="mt-2.5 grid grid-cols-3 gap-1.5" aria-label="Hızlı kategoriler">
+          {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`min-w-0 truncate rounded-lg border px-1.5 py-2.5 text-[11px] font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}>{label}</button>)}
+          <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 py-2.5 text-[11px] font-semibold ${category!==ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}><Compass className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{category===ALL?"Kategoriler":displayVideoGenre(category)}</span></button>
         </div>
         {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
