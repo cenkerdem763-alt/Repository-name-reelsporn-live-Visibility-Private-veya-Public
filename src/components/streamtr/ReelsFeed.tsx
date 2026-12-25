@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Compass, House, Pause, Play, Search, Volume2, VolumeX, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Compass, House, Pause, Play, Search, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
@@ -28,6 +28,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [mobile, setMobile] = useState(isMobileViewport);
   const [category, setCategory] = useState(ALL);
   const [mode, setMode] = useState<FeedMode>("all");
+  const [filtersOpen, setFiltersOpen] = useState(true);
   const [searchDraft, setSearchDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -267,12 +268,17 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#ff496c] px-3 text-xs font-bold text-[#101014]">Ara</button>
           </form>
         </div>
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5" aria-label="Hızlı kategoriler">
-          {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`min-w-0 truncate rounded-lg border px-1.5 py-2.5 text-[11px] font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}>{label}</button>)}
-          <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 py-2.5 text-[11px] font-semibold ${category!==ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/15 bg-black/50 text-white/85"}`}><Compass className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{category===ALL?"Kategoriler":displayVideoGenre(category)}</span></button>
-        </div>
         {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
+      <aside aria-label="Hızlı filtreler" className="pointer-events-none absolute right-2 top-[calc(6rem+env(safe-area-inset-top))] bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-30 flex items-center">
+        <div className="pointer-events-auto flex max-h-full w-[100px] flex-col gap-1 overflow-y-auto rounded-xl border border-white/15 bg-black/65 p-1.5 shadow-lg backdrop-blur-md scrollbar-hide">
+          <button type="button" aria-expanded={filtersOpen} aria-label={filtersOpen?"Filtreleri gizle":"Filtreleri göster"} onClick={()=>setFiltersOpen(open=>!open)} className="flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-1 text-[11px] font-bold text-white"><SlidersHorizontal className="h-3.5 w-3.5 shrink-0"/> Filtreler</button>
+          {filtersOpen&&<div className="grid gap-1">
+            {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`min-h-9 truncate rounded-lg border px-1 py-2 text-[10px] font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/90"}`}>{label}</button>)}
+            <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className={`flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg border px-1 py-2 text-[10px] font-semibold ${category!==ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/90"}`}><Compass className="h-3 w-3 shrink-0"/><span className="truncate">{category===ALL?"Kategoriler":displayVideoGenre(category)}</span></button>
+          </div>}
+        </div>
+      </aside>
       <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-white/10 bg-[#101014]/95 px-2 pt-2 backdrop-blur-lg">
         <button onClick={resetHome} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-[#ff6e87]"><House className="h-[21px] w-[21px]" />Akış</button>
         <button onClick={() => setSheet(true)} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Compass className="h-[21px] w-[21px]" />Keşfet</button>
