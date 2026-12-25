@@ -14,6 +14,8 @@ For Vercel, set `VITE_CONTENT_SOURCE=iptv` and deploy the new code to the projec
 
 ## Video input
 
+Published videos from the admin panel (`https://reels-liveadmin.xyz/api/catalog`, configurable with `VITE_LIVEADMIN_CATALOG_URL`) are loaded first. If that catalogue is empty or unreachable, the site falls back to the configured `VITE_CONTENT_SOURCE` below.
+
 Either add data to `public/videos.json` (for static catalogue), or manage the existing Supabase `titles` table using `/admin` (requires an admin role). The static feed is selected with `VITE_CONTENT_SOURCE=iptv`; to read database rows instead select `VITE_CONTENT_SOURCE=supabase`.
 
 Example **format only** (replace example URLs with your own licensed streams):

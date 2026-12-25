@@ -153,6 +153,19 @@ export async function fetchJsonTitles(): Promise<Title[]> {
   return mapJsonTitles(data);
 }
 
+const LIVEADMIN_CATALOG_URL = import.meta.env.VITE_LIVEADMIN_CATALOG_URL || "https://reels-liveadmin.xyz/api/catalog";
+
+export async function fetchLiveAdminTitles(): Promise<Title[]> {
+  try {
+    const response = await fetch(LIVEADMIN_CATALOG_URL, { cache: "no-store" });
+    if (!response.ok) return [];
+    return mapJsonTitles(await response.json());
+  } catch (error) {
+    console.warn("LiveAdmin catalogue unavailable:", error);
+    return [];
+  }
+}
+
 export function buildRowsFromTitles(titles: Title[]): Row[] {
   const genres = [...new Set(titles.flatMap((title) => title.genres).filter(Boolean))].slice(0, 4);
   const genreRows = genres.map((genre) => ({

@@ -2,7 +2,7 @@ import { fetchEpornerTitles } from "@/lib/eporner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { buildRowsFromTitles, fallbackRows, fallbackTitles, fetchJsonTitles, mapJsonTitles, mapTitle, type Title, type Row } from "@/data/content";
+import { buildRowsFromTitles, fallbackRows, fallbackTitles, fetchJsonTitles, fetchLiveAdminTitles, mapJsonTitles, mapTitle, type Title, type Row } from "@/data/content";
 import {
   buildWordPressRows,
   fetchWordPressTitle,
@@ -69,7 +69,9 @@ export function useAllTitles(options: TitleQueryOptions = {}) {
   return useQuery({
     queryKey: ["titles", sourceChoice, includeBroken ? "all" : "playable"],
     queryFn: async (): Promise<Title[]> => {
-      
+      const liveAdmin = await fetchLiveAdminTitles();
+      if (liveAdmin.length) return withoutBrokenTitles(liveAdmin, includeBroken);
+
       if (useEporner) return withoutBrokenTitles(await fetchEpornerTitles(), includeBroken);
       if (useLocalJson) {
         return withoutBrokenTitles(await fetchJsonTitles(), includeBroken);
@@ -89,7 +91,9 @@ export function useTitle(id: string | undefined) {
     queryKey: ["title", sourceChoice, id],
     enabled: !!id,
     queryFn: async (): Promise<Title | null> => {
-      
+      const liveAdmin = (await fetchLiveAdminTitles()).find((title) => title.id === id);
+      if (liveAdmin) return liveAdmin;
+
       if (useEporner) {
         const titles = await fetchEpornerTitles();
         return titles.find(title => title.id === id) ?? null;
@@ -123,6 +127,8 @@ export function useFeaturedTitles() {
   return useQuery({
     queryKey: ["featured-titles", sourceChoice],
     queryFn: async (): Promise<Title[]> => {
+      const liveAdmin = (await fetchLiveAdminTitles()).filter(title => title.featured);
+      if (liveAdmin.length) return liveAdmin;
       if (useEporner) return (await fetchEpornerTitles()).filter(title => title.featured);
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
@@ -149,7 +155,9 @@ export function useContentRows() {
   return useQuery({
     queryKey: ["content-rows", sourceChoice],
     queryFn: async (): Promise<Row[]> => {
-      
+      const liveAdmin = await fetchLiveAdminTitles();
+      if (liveAdmin.length) return buildRowsFromTitles(liveAdmin);
+
       if (useEporner) return buildRowsFromTitles(await fetchEpornerTitles());
       if (useLocalJson) {
         const titles = await fetchJsonTitles();
