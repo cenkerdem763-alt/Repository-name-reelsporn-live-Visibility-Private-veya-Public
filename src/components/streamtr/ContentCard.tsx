@@ -20,7 +20,7 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
         className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         onMouseEnter={() => setPreviewing(true)} onMouseLeave={() => setPreviewing(false)}
         onFocus={() => setPreviewing(true)} onBlur={() => setPreviewing(false)}>
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-[#08080a]">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#08080a]">
           {hasArtwork ? (
             <img src={image} alt={item.title} loading="lazy" decoding="async"
               onError={() => setArtworkFailed(true)}

@@ -65,7 +65,7 @@ function VideoTile({ item, onArtworkError }: { item: Title; onArtworkError: (id:
       onBlur={() => setPreviewing(false)}
     >
       <Link to={`/icerik/${item.id}`} className="block rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${item.title} videosunu aç`}>
-        <div className="relative aspect-video overflow-hidden rounded-xl bg-[#09090c]">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#09090c]">
           {hasImage ? (
             <img src={image} alt={item.title} loading="lazy" decoding="async" onError={() => onArtworkError(item.id)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.055]" />
           ) : (
