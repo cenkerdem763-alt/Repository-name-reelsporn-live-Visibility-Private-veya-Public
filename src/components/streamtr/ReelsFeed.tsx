@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Grid2X2, House, Maximize, Pause, Play, Search, 
 import { useNavigate } from "react-router-dom";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
-import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
+import { displayVideoTitle, displayVideoGenre, displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 import { StreamVideo } from "./StreamVideo";
 import { VideoArtwork } from "./VideoArtwork";
 import { AddedDate } from "./AddedDate";
@@ -242,7 +242,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white"><Play className="h-4 w-4 fill-current" /></span>
                 </button>
                 <button type="button" onClick={()=>openFeed(index)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
-                <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50 flex-wrap"><span>{item.rating || "18+"}</span>{item.duration&&item.duration!=="Video"&&<span>{item.duration}</span>}<AddedDate item={item}/></div>
+                <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50 flex-wrap"><span>{item.rating || "18+"}</span>{displayVideoDuration(item.duration)&&<span>{displayVideoDuration(item.duration)}</span>}<AddedDate item={item}/></div>
               </article>
             ) : null)}
           </div>
@@ -306,7 +306,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   <div className="mt-1 flex items-center gap-2 text-[10px] text-white/70">
                     <span>{item.rating || "18+"}</span>
                     <AddedDate item={item}/>
-                    {item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) && <span>{displayVideoGenre(item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "")}</span>}
+                    {item.genres.find(isDisplayVideoGenre) && <span>{displayVideoGenre(item.genres.find(isDisplayVideoGenre) || "")}</span>}
                   </div>
                 </div>
                 {!isEmbed && !unavailable ? (

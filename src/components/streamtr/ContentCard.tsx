@@ -2,15 +2,15 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
 import type { Title } from "@/data/content";
-import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
+import { displayVideoTitle, displayVideoGenre, displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 import { VideoHoverPreview } from "./VideoHoverPreview";
 import { VideoArtwork } from "./VideoArtwork";
 import { AddedDate } from "./AddedDate";
 
 export function ContentCard({ item, progress }: { item: Title; progress?: number }) {
   const [previewing, setPreviewing] = useState(false);
-  const duration = item.duration && item.duration !== "Video" ? item.duration : null;
-  const genre = item.genres.find(value => value && !/^HD$/i.test(value.trim()));
+  const duration = displayVideoDuration(item.duration);
+  const genre = item.genres.find(isDisplayVideoGenre);
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-2xl border border-white/[.08] bg-[#141418] p-1.5 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1b1b21] focus-within:border-primary/60">

@@ -11,6 +11,7 @@ import { AddedDate } from "@/components/streamtr/AddedDate";
 import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 import { attachPlayback } from "@/lib/playerEngine";
+import { displayVideoDuration } from "@/lib/videoLocale";
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 2];
 
@@ -311,7 +312,7 @@ export default function Player() {
             <h1 className="line-clamp-1 text-sm font-semibold leading-tight text-white md:text-xl">{item.title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/65 md:text-xs">
               <span>{item.rating || "18+"}</span>
-              {item.duration && item.duration !== "Video" && <span>{item.duration}</span>}
+              {displayVideoDuration(item.duration) && <span>{displayVideoDuration(item.duration)}</span>}
               <AddedDate item={item}/>
             </div>
           </div>

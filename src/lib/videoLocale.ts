@@ -34,3 +34,21 @@ export function displayVideoTitle(item: Title): string {
 export function displayVideoGenre(genre: string): string {
   return translate(genre);
 }
+
+// Suppress generic length labels in metadata, without changing categories or search.
+function normalizeMetadataLabel(value: string): string {
+  return value.trim().toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/\s+/g, " ");
+}
+
+function isShortVideoLabel(value: string): boolean {
+  return /^(?:kisa video(?:lar)?|short video(?:s)?)$/.test(normalizeMetadataLabel(value));
+}
+
+export function displayVideoDuration(value?: string | null): string | undefined {
+  const label = value?.trim();
+  return label && normalizeMetadataLabel(label) !== "video" && !isShortVideoLabel(label) ? label : undefined;
+}
+
+export function isDisplayVideoGenre(value: string): boolean {
+  return Boolean(value.trim()) && !/^HD$/i.test(value.trim()) && !isShortVideoLabel(value);
+}

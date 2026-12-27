@@ -7,6 +7,7 @@ import type { Title } from "@/data/content";
 import { AddedDate } from "@/components/streamtr/AddedDate";
 import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
+import { displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
 
@@ -32,14 +33,14 @@ function RelatedCard({ item }: { item: Title }) {
       <div className="relative aspect-video overflow-hidden rounded-lg border border-white/10 bg-secondary">
         <img src={image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
         <VideoHoverPreview item={item} active={previewing} />
-        <div className="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
-          {item.duration || "12:00"}
-        </div>
+        {displayVideoDuration(item.duration) && <div className="absolute bottom-1.5 right-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
+          {displayVideoDuration(item.duration)}
+        </div>}
       </div>
       <div className="min-w-0">
         <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-foreground/95 group-hover:text-primary">{item.title}</h3>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <span>{item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "Video"}</span>
+          {item.genres.find(isDisplayVideoGenre) && <span>{item.genres.find(isDisplayVideoGenre)}</span>}
         </div>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <AddedDate item={item}/>
@@ -96,7 +97,7 @@ export default function Detail() {
             <h1 className="text-xl font-extrabold leading-tight md:text-2xl">{item.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <AddedDate item={item} label/>
-              <span>{item.duration || "Video"}</span>
+              {displayVideoDuration(item.duration) && <span>{displayVideoDuration(item.duration)}</span>}
               <span>{item.rating || "18+"}</span>
             </div>
           </div>

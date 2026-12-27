@@ -7,7 +7,7 @@ import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { VideoArtwork } from "@/components/streamtr/VideoArtwork";
 import { useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
-import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
+import { displayVideoTitle, displayVideoGenre, displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 import { AddedDate } from "@/components/streamtr/AddedDate";
 import { hasPlayableSource } from "@/lib/playbackSource";
 import { compareNewest, isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
@@ -49,8 +49,8 @@ function getItemsForChip(titles: Title[], chip: string) {
 
 function VideoTile({ item }: { item: Title }) {
   const [previewing, setPreviewing] = useState(false);
-  const duration = item.duration && item.duration !== "Video" ? item.duration : undefined;
-  const primaryGenre = item.genres.find(genre => genre && !/^HD$/i.test(genre.trim()));
+  const duration = displayVideoDuration(item.duration);
+  const primaryGenre = item.genres.find(isDisplayVideoGenre);
 
   return (
     <article
