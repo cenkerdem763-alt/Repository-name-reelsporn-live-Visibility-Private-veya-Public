@@ -222,7 +222,7 @@ export default function Player() {
   const embedSrc = getEmbedPlaybackSource(item);
 
   return (
-    <div className="min-h-[100dvh] bg-background px-3 pb-12 pt-[calc(4.75rem+env(safe-area-inset-top))] text-foreground sm:px-6">
+    <div className="min-h-[100dvh] bg-background px-3 pb-12 pt-3 sm:pt-5 text-foreground sm:px-6">
       <div className="mx-auto max-w-[1140px]">
     <div
       ref={wrapRef}
@@ -262,10 +262,10 @@ export default function Player() {
 
       {!embedSrc && <PlaybackFeedback status={sourceStatus} onRetry={() => { setPlaying(false); setRetry(value => value + 1); }} />}
 
-      {!embedSrc && !sourceFailed && !playing && <button type="button" aria-label="Oynat" onClick={togglePlay} className="absolute left-1/2 top-1/2 z-10 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white md:hidden"><Play className="h-6 w-6 fill-current" /></button>}
+      {!embedSrc && !sourceFailed && !playing && <button type="button" aria-label="Oynat" onClick={togglePlay} className="absolute left-1/2 top-1/2 z-10 grid h-[52px] w-[52px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white md:hidden"><Play className="h-6 w-6 fill-current" /></button>}
       {!embedSrc && <div className="pointer-events-none absolute inset-0">
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/88 via-black/42 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
+        {(hasStartedControls || fs) && <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />}
 
         <div className="pointer-events-auto absolute left-3 right-3 top-3 z-50 flex items-start justify-end gap-3 md:left-6 md:right-6">
           <ReportVideoLink videoId={item.id} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />

@@ -6,7 +6,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function Navbar() {
+export function Navbar({ inFlow = false }: { inFlow?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const { user, profile, logout } = useApp();
   const navigate = useNavigate();
@@ -21,8 +21,8 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled ? "border-b border-primary/20 bg-black/90 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-xl" : "bg-gradient-to-b from-black/95 via-black/70 to-transparent"
+      className={`${inFlow ? "relative z-50 border-b border-white/10 bg-background pt-[env(safe-area-inset-top)]" : "fixed inset-x-0 top-0 z-50 transition-all duration-300"} ${
+        inFlow ? "" : scrolled ? "border-b border-primary/20 bg-black/90 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-xl" : "bg-gradient-to-b from-black/95 via-black/70 to-transparent"
       }`}
     >
       <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 md:px-10">
