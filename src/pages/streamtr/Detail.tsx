@@ -79,7 +79,7 @@ export default function Detail() {
   };
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background)),hsl(240_9%_8%))] px-4 pb-16 pt-20 md:px-8">
+    <main className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background)),hsl(256_23%_9%))] px-4 pb-16 pt-20 md:px-8">
       <Seo
         title={`${item.title} izle - ReelsPorn`}
         description={seoDescription}
@@ -113,7 +113,7 @@ export default function Detail() {
               href="https://www.sosyalbetturkey.com/"
               target="_blank"
               rel="noopener noreferrer sponsored"
-              className="relative flex min-h-16 basis-full items-center justify-center overflow-hidden rounded-md border border-dashed border-white/10 bg-[radial-gradient(circle_at_center,rgba(244,63,94,0.14),rgba(255,255,255,0.024)_42%,rgba(255,255,255,0.012))] px-4 shadow-[inset_0_0_28px_rgba(244,63,94,0.06)] transition hover:border-primary/30 hover:bg-white/[0.035] md:min-w-[18rem] md:flex-1 md:basis-0"
+              className="relative flex min-h-16 basis-full items-center justify-center overflow-hidden rounded-md border border-dashed border-white/10 bg-[radial-gradient(circle_at_center,rgba(121,83,185,0.14),rgba(255,255,255,0.024)_42%,rgba(255,255,255,0.012))] px-4 shadow-[inset_0_0_28px_rgba(121,83,185,0.06)] transition hover:border-primary/30 hover:bg-white/[0.035] md:min-w-[18rem] md:flex-1 md:basis-0"
               aria-label="Reklam alanını aç"
             >
               <div className="absolute inset-x-8 top-1/2 h-px -translate-y-1/2 bg-primary/30 blur-sm" />

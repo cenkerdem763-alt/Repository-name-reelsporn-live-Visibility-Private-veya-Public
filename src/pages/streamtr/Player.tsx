@@ -249,7 +249,7 @@ export default function Player() {
     >
       {embedSrc && (
         <>
-          <div className="absolute inset-0 flex items-center justify-center bg-[#050507]">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#07060b]">
             {embedPlayId === item.id ? (
             <iframe src={embedSrc} title={`${item.title} video oynatıcı`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
             ) : (

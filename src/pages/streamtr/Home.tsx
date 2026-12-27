@@ -54,14 +54,14 @@ function VideoTile({ item }: { item: Title }) {
 
   return (
     <article
-      className="group relative min-w-0 rounded-2xl border border-white/[0.07] bg-[#111115] p-1.5 shadow-[0_6px_26px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-1 hover:border-white/[0.17] hover:bg-[#18181e] hover:shadow-[0_16px_36px_rgba(0,0,0,.34)] focus-within:border-primary/50 sm:p-2"
+      className="group relative min-w-0 rounded-2xl border border-white/[0.07] bg-[#110e19] p-1.5 shadow-[0_6px_26px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-1 hover:border-white/[0.17] hover:bg-[#191422] hover:shadow-[0_16px_36px_rgba(0,0,0,.34)] focus-within:border-primary/50 sm:p-2"
       onMouseEnter={() => setPreviewing(true)}
       onMouseLeave={() => setPreviewing(false)}
       onFocus={() => setPreviewing(true)}
       onBlur={() => setPreviewing(false)}
     >
       <Link to={`/icerik/${item.id}`} className="block rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${item.title} videosunu aç`}>
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#09090c]">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#0a080f]">
           <VideoArtwork item={item} />
           <VideoHoverPreview item={item} active={previewing} />
           <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-black/75 via-transparent to-black/30" />
@@ -125,7 +125,7 @@ export default function Home() {
       />
       <ReelsFeed items={visibleTitles} />
       <main className="hidden min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_44%,#020202_100%)] pb-20 md:block">
-      <section className="border-b border-white/[.08] bg-[radial-gradient(ellipse_at_52%_-15%,rgba(244,33,78,.13),transparent_65%),#08080a] px-4 pb-5 pt-24 md:px-8">
+      <section className="border-b border-white/[.08] bg-[radial-gradient(ellipse_at_52%_-15%,rgba(121,83,185,.13),transparent_65%),#09070e] px-4 pb-5 pt-24 md:px-8">
         <div className="mx-auto max-w-[1480px]">
           <div className="mb-6 flex items-end justify-between gap-4">
             <div className="min-w-0">
@@ -137,12 +137,12 @@ export default function Home() {
           </div>
           <form onSubmit={(event) => { event.preventDefault(); navigate(query.trim() ? `/ara?q=${encodeURIComponent(query.trim())}` : "/ara"); }} role="search" className="relative max-w-[1050px]">
             <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Videolarda ara" placeholder="Video, kategori veya başlık ara..." className="h-14 w-full rounded-2xl border border-white/15 bg-[#17171c] pl-14 pr-24 text-[15px] text-white shadow-[0_14px_38px_rgba(0,0,0,.20)] outline-none transition placeholder:text-zinc-500 focus:border-primary/70 focus:ring-2 focus:ring-primary/15" />
+            <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Videolarda ara" placeholder="Video, kategori veya başlık ara..." className="h-14 w-full rounded-2xl border border-white/15 bg-[#171320] pl-14 pr-24 text-[15px] text-white shadow-[0_14px_38px_rgba(0,0,0,.20)] outline-none transition placeholder:text-zinc-500 focus:border-primary/70 focus:ring-2 focus:ring-primary/15" />
             <button type="submit" className="absolute right-1.5 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-primary px-5 text-sm font-extrabold text-white transition hover:brightness-110">Ara</button>
           </form>
           <nav aria-label="Video filtreleri" className="mt-5 flex max-w-full gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {categoryChips.map(chip => (
-              <button key={chip} type="button" aria-pressed={selectedChip === chip} onClick={() => { setSelectedChip(chip); setSearchParams({}); }} className={`h-10 shrink-0 rounded-xl border px-4 text-xs font-bold transition md:text-sm ${selectedChip === chip ? "border-primary bg-primary text-white shadow-[0_8px_22px_rgba(244,33,78,.2)]" : "border-white/10 bg-white/[.055] text-zinc-300 hover:border-white/25 hover:bg-white/10 hover:text-white"}`}>{chip}</button>
+              <button key={chip} type="button" aria-pressed={selectedChip === chip} onClick={() => { setSelectedChip(chip); setSearchParams({}); }} className={`h-10 shrink-0 rounded-xl border px-4 text-xs font-bold transition md:text-sm ${selectedChip === chip ? "border-primary bg-primary text-white shadow-[0_8px_22px_rgba(121,83,185,.2)]" : "border-white/10 bg-white/[.055] text-zinc-300 hover:border-white/25 hover:bg-white/10 hover:text-white"}`}>{chip}</button>
             ))}
           </nav>
         </div>
@@ -192,7 +192,7 @@ export default function Home() {
                     onClick={() => goToPage(page)}
                     className={`h-11 min-w-11 rounded-md px-4 text-sm font-bold transition ${
                       page === currentPage
-                        ? "bg-primary/90 text-primary-foreground shadow-[0_12px_32px_rgba(255,23,77,0.18)]"
+                        ? "bg-primary/90 text-primary-foreground shadow-[0_12px_32px_rgba(121,83,185,0.18)]"
                         : "border border-white/10 bg-card text-zinc-200 hover:bg-secondary hover:text-white"
                     }`}
                     aria-current={page === currentPage ? "page" : undefined}
@@ -217,7 +217,7 @@ export default function Home() {
           <p className="mt-3 max-w-4xl text-sm leading-7 text-zinc-400">{sectionDescription}</p>
           <p className="mt-2 max-w-4xl text-sm leading-7 text-zinc-500">Katalog sağlayıcının Türkçe veya Turkish olarak etiketlediği içerikleri listeler; etiketler içeriğin dilini tek başına doğrulamaz.</p>
         </section>
-        <section aria-labelledby="turk-ifsa-bilgi" className="mt-5 rounded-2xl border border-white/10 bg-[#111115] p-5 md:p-7">
+        <section aria-labelledby="turk-ifsa-bilgi" className="mt-5 rounded-2xl border border-white/10 bg-[#110e19] p-5 md:p-7">
           <h2 id="turk-ifsa-bilgi" className="text-lg font-bold text-white md:text-xl">Yayın ilkeleri ve içerik kaldırma</h2>
           <p className="mt-3 max-w-4xl text-sm leading-7 text-zinc-300">
             ReelsPorn, Türkçe ve Turkish etiketi taşıyan yetişkin video bağlantılarını kategorilerine göre keşfetmeye yönelik bir katalogdur.

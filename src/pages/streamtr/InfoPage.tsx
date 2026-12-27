@@ -76,7 +76,7 @@ export default function InfoPage() {
   const page = pages[slug];
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background)),hsl(240_9%_8%))] px-4 pb-20 pt-24 md:px-10">
+    <main className="min-h-screen bg-[linear-gradient(180deg,hsl(var(--background)),hsl(256_23%_9%))] px-4 pb-20 pt-24 md:px-10">
       <Seo title={`${page.title} - ReelsPorn`} description={page.description} path={`/${slug}`} />
       <section className="mx-auto max-w-3xl">
         <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition hover:text-foreground">

@@ -303,11 +303,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
 
   if (!mobile) return null;
   return (
-    <section aria-label={view === "grid" ? "Video kataloğu" : "Dikey video akışı"} className="relative isolate flex h-[100dvh] flex-col overflow-hidden bg-[#101014] text-white md:hidden">
+    <section aria-label={view === "grid" ? "Video kataloğu" : "Dikey video akışı"} className="relative isolate flex h-[100dvh] flex-col overflow-hidden bg-[#0a080f] text-white md:hidden">
       {view === "grid" ? (
         <div className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] scrollbar-hide">
-          <nav aria-label="Hızlı filtreler" className="sticky top-0 z-10 -mx-3 flex items-center gap-1.5 overflow-x-auto bg-[#101014] px-3 py-2.5 scrollbar-hide">
-            {quickModes.map(({id,label}) => <button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
+          <nav aria-label="Hızlı filtreler" className="sticky top-0 z-10 -mx-3 flex items-center gap-1.5 overflow-x-auto bg-[#0a080f] px-3 py-2.5 scrollbar-hide">
+            {quickModes.map(({id,label}) => <button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc] text-[#0a080f]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
             <button type="button" onClick={()=>setSheet(true)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />{category===ALL?"Kategoriler":displayVideoGenre(category)}</button>
           </nav>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
@@ -332,7 +332,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
               <Play className="mx-auto mb-5 h-9 w-9 text-white/55" />
               <h2 className="text-xl font-semibold">{category !== ALL || mode !== "all" || Boolean(searchQuery) ? "Bu seçimde video bulunmuyor" : "Henüz yayın yok"}</h2>
               {canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mt-5 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button>}
-              {(category !== ALL || mode !== "all" || Boolean(searchQuery)) && <button type="button" onClick={resetHome} className="mt-5 rounded-xl bg-[#ff496c] px-5 py-3 text-sm font-semibold">Tüm videolar</button>}
+              {(category !== ALL || mode !== "all" || Boolean(searchQuery)) && <button type="button" onClick={resetHome} className="mt-5 rounded-xl bg-[#a387dc] px-5 py-3 text-sm font-semibold text-[#0a080f]">Tüm videolar</button>}
             </div>
           </div>
         ) : feed.map((item, index) => {
@@ -344,7 +344,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           return (
             <article key={item.id} ref={element => { cardsRef.current[index] = element; }} data-index={index}
               aria-label={displayVideoTitle(item)}
-              className="relative h-[100dvh] snap-start snap-always overflow-hidden bg-[#08080b]">
+              className="relative h-[100dvh] snap-start snap-always overflow-hidden bg-[#08070b]">
               {isEmbed ? (
                 <div className="absolute inset-0 flex items-center justify-center px-3 pb-24 pt-24">
                   <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
@@ -420,19 +420,19 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           );
         })}
       </div>}
-      <header className={`z-30 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] ${view==="grid"?"order-1 shrink-0 border-b border-white/10 bg-[#101014] pb-3":"absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 via-black/80 to-black/20 pb-4"}`}>
+      <header className={`z-30 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] ${view==="grid"?"order-1 shrink-0 border-b border-white/10 bg-[#0a080f] pb-3":"absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 via-black/80 to-black/20 pb-4"}`}>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={()=>{setView("grid");resetHome();}} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
-          <form role="search" onSubmit={event=>{event.preventDefault();setSearchQuery(searchDraft.trim());setCategory(ALL);setMode("all");searchRef.current?.blur();}} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#17171c]/95 pl-3 pr-1.5 shadow-md">
+          <button type="button" onClick={()=>{setView("grid");resetHome();}} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#a387dc] text-[#0a080f] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
+          <form role="search" onSubmit={event=>{event.preventDefault();setSearchQuery(searchDraft.trim());setCategory(ALL);setMode("all");searchRef.current?.blur();}} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#171320]/95 pl-3 pr-1.5 shadow-md">
             <Search aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-white/60"/>
             <input ref={searchRef} type="search" inputMode="search" aria-label="Video veya kategori ara" value={searchDraft} onChange={event=>setSearchDraft(event.target.value)} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} placeholder="Video veya kategori ara" className="min-w-0 flex-1 bg-transparent text-[16px] text-white outline-none placeholder:text-white/45 [&::-webkit-search-cancel-button]:hidden"/>
             {searchDraft&&<button type="button" aria-label="Aramayı temizle" onClick={()=>{setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className="grid h-8 w-8 shrink-0 place-items-center text-white/70"><X className="h-4 w-4"/></button>}
-            <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#ff496c] px-3 text-xs font-bold text-[#101014]">Ara</button>
+            <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#a387dc] px-3 text-xs font-bold text-[#0a080f]">Ara</button>
           </form>
-          {view==="grid"&&<button type="button" onClick={()=>openFeed()} aria-label="Akışa geç" title="Akışa geç" className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#17171c]/95 px-3 text-xs font-semibold text-white/85"><Play className="h-[18px] w-[18px]"/><span className="hidden min-[400px]:inline">Akış</span></button>}
-          {view==="feed"&&<button type="button" aria-label="Filtreler" aria-expanded={sheet} aria-haspopup="dialog" onClick={()=>{searchRef.current?.blur();setSheet(true);}} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition ${filterActive?"border-[#ff496c]/60 bg-[#ff496c]/15 text-[#ff879e]":"border-white/15 bg-[#17171c]/95 text-white/80"}`}><SlidersHorizontal className="h-[18px] w-[18px]"/>{filterActive&&<span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ff496c]"/>}</button>}
+          {view==="grid"&&<button type="button" onClick={()=>openFeed()} aria-label="Akışa geç" title="Akışa geç" className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#171320]/95 px-3 text-xs font-semibold text-white/85"><Play className="h-[18px] w-[18px]"/><span className="hidden min-[400px]:inline">Akış</span></button>}
+          {view==="feed"&&<button type="button" aria-label="Filtreler" aria-expanded={sheet} aria-haspopup="dialog" onClick={()=>{searchRef.current?.blur();setSheet(true);}} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition ${filterActive?"border-[#a387dc]/60 bg-[#a387dc]/15 text-[#c2adee]":"border-white/15 bg-[#171320]/95 text-white/80"}`}><SlidersHorizontal className="h-[18px] w-[18px]"/>{filterActive&&<span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#a387dc]"/>}</button>}
         </div>
-        {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
+        {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#d0bef5]">Temizle</button></div>}
       </header>
       {view==="feed" && swipeHint && hasNextVideo && !sheet && (
         <div role="status" className="pointer-events-none absolute inset-x-0 bottom-[calc(12.5rem+env(safe-area-inset-bottom))] z-[25] flex justify-center px-4">
@@ -442,20 +442,20 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           </div>
         </div>
       )}
-      <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(3.25rem+env(safe-area-inset-bottom))] items-start justify-center border-t border-white/10 bg-[#101014]/95 px-4 pt-1 backdrop-blur-lg">
-        <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");resetHome();}} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="grid"?"text-[#ff7790]":"text-white/60"}`}><Grid2X2 className="h-[18px] w-[18px]" />Videolar</button>
-        <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="feed"?"text-[#ff7790]":"text-white/60"}`}><Play className="h-[18px] w-[18px]" />Akış</button>
+      <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(3.25rem+env(safe-area-inset-bottom))] items-start justify-center border-t border-white/10 bg-[#0a080f]/95 px-4 pt-1 backdrop-blur-lg">
+        <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");resetHome();}} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="grid"?"text-[#bba5e9]":"text-white/60"}`}><Grid2X2 className="h-[18px] w-[18px]" />Videolar</button>
+        <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="feed"?"text-[#bba5e9]":"text-white/60"}`}><Play className="h-[18px] w-[18px]" />Akış</button>
       </nav>
       {sheet && (
         <div className="absolute inset-0 z-40 bg-black/65 backdrop-blur-sm" onClick={() => setSheet(false)}>
-          <section role="dialog" aria-modal="true" aria-label="Filtreler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#19191e] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
+          <section role="dialog" aria-modal="true" aria-label="Filtreler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#1a1525] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
             <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Filtreler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
             <div className="mb-5 flex flex-wrap gap-2">
-              {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");setSheet(false);}} className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c]/15 text-[#ff91a5]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
+              {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");setSheet(false);}} className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc]/15 text-[#c8b4ef]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
             </div>
             {groups.length>1&&<h3 className="mb-2 text-xs font-semibold text-white/50">Kategoriler</h3>}
             <div className="grid grid-cols-2 gap-2">
-              {groups.filter(group=>group!==ALL).map(group => <button type="button" key={group} aria-pressed={group === category && mode === "all"} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category && mode === "all" ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{displayVideoGenre(group)}</button>)}
+              {groups.filter(group=>group!==ALL).map(group => <button type="button" key={group} aria-pressed={group === category && mode === "all"} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category && mode === "all" ? "border-[#a387dc]/50 bg-[#a387dc]/15 text-[#c2adee]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a387dc]" />{displayVideoGenre(group)}</button>)}
             </div>
           </section>
         </div>

@@ -13,13 +13,13 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
   const genre = item.genres.find(isDisplayVideoGenre);
 
   return (
-    <article className="group min-w-0 overflow-hidden rounded-2xl border border-white/[.08] bg-[#141418] p-1.5 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1b1b21] focus-within:border-primary/60">
+    <article className="group min-w-0 overflow-hidden rounded-2xl border border-white/[.08] bg-[#15111d] p-1.5 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1d1728] focus-within:border-primary/60">
       <Link to={`/icerik/${encodeURIComponent(item.id)}`}
         aria-label={`${item.title} videosunun detayları`}
         className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         onMouseEnter={() => setPreviewing(true)} onMouseLeave={() => setPreviewing(false)}
         onFocus={() => setPreviewing(true)} onBlur={() => setPreviewing(false)}>
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#08080a]">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-[#09070e]">
           <VideoArtwork item={item} />
           <VideoHoverPreview item={item} active={previewing} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />

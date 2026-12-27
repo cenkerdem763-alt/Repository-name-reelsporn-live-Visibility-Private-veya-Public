@@ -66,11 +66,11 @@ export default function LegalNotice() {
     if (videoUrl) document.getElementById("bildirim")?.scrollIntoView({ block: "start" });
   }, [videoUrl]);
   return (
-    <main className="min-h-screen bg-[linear-gradient(170deg,#151015,#09090b_38%,#050505)] px-4 pb-20 pt-24 text-white md:px-8">
+    <main className="min-h-screen bg-[linear-gradient(170deg,#15101d,#09090b_38%,#08060d)] px-4 pb-20 pt-24 text-white md:px-8">
       <Seo title="Yasal Uyarı ve İçerik Kaldırma | ReelsPorn" description="ReelsPorn 18+ kullanım koşulları, içerik politikası, mahremiyet ve telif hakkı bildirimleri ile içerik kaldırma prosedürü." path="/yasal-uyari" />
       <div className="mx-auto max-w-4xl">
         <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Ana sayfaya dön</Link>
-        <div className="rounded-3xl border border-white/10 bg-[#131318] px-6 py-8 shadow-[0_24px_70px_rgba(0,0,0,.3)] md:px-10 md:py-10">
+        <div className="rounded-3xl border border-white/10 bg-[#14101d] px-6 py-8 shadow-[0_24px_70px_rgba(0,0,0,.3)] md:px-10 md:py-10">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold tracking-wider text-primary"><ShieldCheck className="h-4 w-4" /> 18+ · İçerik politikası</div>
           <h1 className="text-3xl font-black tracking-tight md:text-5xl">Yasal Uyarı</h1>
           <p className="mt-4 max-w-2xl leading-7 text-zinc-400">Kullanım şartları, içerik ilkeleri ve hak ihlali bildirimleri hakkında bilgilendirme.</p>

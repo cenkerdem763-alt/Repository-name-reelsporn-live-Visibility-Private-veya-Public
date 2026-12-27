@@ -118,7 +118,7 @@ export function AuthPromptOverlay({ onClose }: { onClose?: () => void }) {
               <span className="text-4xl font-extrabold leading-none tracking-tight text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.62)]">
                 Reels
               </span>
-              <span className="rounded-md bg-primary/90 px-1.5 py-0.5 text-3xl font-extrabold leading-none tracking-tight text-white shadow-[0_16px_34px_rgba(244,63,94,0.18)]">
+              <span className="rounded-md bg-primary/90 px-1.5 py-0.5 text-3xl font-extrabold leading-none tracking-tight text-white shadow-[0_16px_34px_rgba(121,83,185,0.18)]">
                 Porn
               </span>
             </div>

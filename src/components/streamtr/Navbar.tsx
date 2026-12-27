@@ -27,7 +27,7 @@ export function Navbar() {
     >
       <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 md:px-10">
         <Link to="/" className="inline-flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-md border border-primary/30 bg-primary text-white shadow-[0_12px_30px_rgba(255,23,77,0.24)]">
+          <span className="grid h-8 w-8 place-items-center rounded-md border border-primary/30 bg-primary text-white shadow-[0_12px_30px_rgba(121,83,185,0.24)]">
             <Play className="h-4 w-4 fill-current" />
           </span>
           <span className="text-[1.45rem] font-black leading-none tracking-tight">
@@ -38,7 +38,7 @@ export function Navbar() {
 
         <div className="flex justify-end">
           {location.pathname !== "/" && (
-            <button type="button" onClick={() => navigate("/ara")} aria-label="Video ara" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#151518] text-zinc-300 transition hover:border-primary/40 hover:text-white">
+            <button type="button" onClick={() => navigate("/ara")} aria-label="Video ara" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#15111e] text-zinc-300 transition hover:border-primary/40 hover:text-white">
               <Search className="h-5 w-5" />
             </button>
           )}

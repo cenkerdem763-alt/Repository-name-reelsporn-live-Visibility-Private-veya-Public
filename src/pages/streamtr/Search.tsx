@@ -155,7 +155,7 @@ export default function Search() {
         path="/ara"
         robots="noindex,follow"
       />
-      <section className="border-b border-primary/20 bg-[linear-gradient(180deg,rgba(255,23,77,0.12),rgba(8,8,8,0.98)_58%,hsl(var(--background)))] px-4 py-5 md:px-8">
+      <section className="border-b border-primary/20 bg-[linear-gradient(180deg,rgba(121,83,185,0.12),rgba(10,8,15,0.98)_58%,hsl(var(--background)))] px-4 py-5 md:px-8">
         <div className="mx-auto max-w-[1480px]">
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
@@ -165,7 +165,7 @@ export default function Search() {
               value={q}
               onChange={(event) => setQ(event.target.value)}
               placeholder="Türkçe video, amatör, kategori veya başlık ara..."
-              className="h-[72px] w-full rounded-2xl border border-primary/25 bg-[#101014] pl-12 pr-14 text-lg font-bold text-foreground shadow-[0_16px_44px_rgba(0,0,0,0.34)] outline-none transition placeholder:text-muted-foreground focus:border-primary/60 focus:bg-black/60 focus:ring-4 focus:ring-primary/10 md:text-2xl"
+              className="h-[72px] w-full rounded-2xl border border-primary/25 bg-[#0a080f] pl-12 pr-14 text-lg font-bold text-foreground shadow-[0_16px_44px_rgba(0,0,0,0.34)] outline-none transition placeholder:text-muted-foreground focus:border-primary/60 focus:bg-black/60 focus:ring-4 focus:ring-primary/10 md:text-2xl"
             />
             {q && (
               <button
