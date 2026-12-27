@@ -76,6 +76,7 @@ export default function Search() {
   const [selectedGenre, setSelectedGenre] = useState(searchParams.get("genre") || ALL_GENRES);
   const [sortMode, setSortMode] = useState<SortMode>(getInitialSortMode(searchParams.get("sort")));
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [filterOpen, setFilterOpen] = useState(() => searchParams.get("filters") === "1");
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -131,7 +132,8 @@ export default function Search() {
   }, [isSearching, query, selectedGenre, sortMode, titles, typeFilter]);
 
   const visibleItems = list.slice(0, visibleCount);
-  const hasFilters = Boolean(q.trim()) || typeFilter !== "all" || selectedGenre !== ALL_GENRES || sortMode !== "relevance";
+  const hasAdvancedFilters = typeFilter !== "all" || selectedGenre !== ALL_GENRES || sortMode !== "relevance";
+  const hasFilters = Boolean(q.trim()) || hasAdvancedFilters;
   const heading = isSearching
     ? `"${q.trim()}" araması`
     : selectedGenre !== ALL_GENRES
@@ -148,7 +150,7 @@ export default function Search() {
   };
 
   return (
-    <main className="min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_42%,#020202_100%)] pb-20 pt-20">
+    <main className="min-h-screen bg-[linear-gradient(180deg,#0c0912_0%,#08060d_42%,#060509_100%)] pb-20 pt-20">
       <Seo
         title="Türkçe Reels Porno Arama - ReelsPorn"
         description="ReelsPorn arama sayfasında Türkçe reels porno, amatör video ve trend 18+ içerikleri keşfet."
@@ -157,36 +159,26 @@ export default function Search() {
       />
       <section className="border-b border-primary/20 bg-[linear-gradient(180deg,rgba(121,83,185,0.12),rgba(10,8,15,0.98)_58%,hsl(var(--background)))] px-4 py-5 md:px-8">
         <div className="mx-auto max-w-[1480px]">
-          <div className="relative">
-            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              ref={inputRef}
-              id="searchbox"
-              value={q}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder="Türkçe video, amatör, kategori veya başlık ara..."
-              className="h-[72px] w-full rounded-2xl border border-primary/25 bg-[#0a080f] pl-12 pr-14 text-lg font-bold text-foreground shadow-[0_16px_44px_rgba(0,0,0,0.34)] outline-none transition placeholder:text-muted-foreground focus:border-primary/60 focus:bg-black/60 focus:ring-4 focus:ring-primary/10 md:text-2xl"
-            />
-            {q && (
-              <button
-                type="button"
-                onClick={() => setQ("")}
-                className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition hover:bg-secondary hover:text-foreground"
-                aria-label="Aramayı temizle"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            )}
+          <div className="flex max-w-[780px] items-center gap-2">
+            <div role="search" className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#171320] px-3 focus-within:border-[#a387dc]/70 focus-within:ring-2 focus-within:ring-[#a387dc]/15">
+              <SearchIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#a387dc]" />
+              <input ref={inputRef} id="searchbox" type="search" inputMode="search" aria-label="Video veya kategori ara" value={q} onChange={(event) => setQ(event.target.value)} placeholder="Video veya kategori ara" className="min-w-0 flex-1 bg-transparent text-base font-medium text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden" />
+              {q && <button type="button" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-white" aria-label="Aramayı temizle"><X className="h-5 w-5" /></button>}
+            </div>
+            <button type="button" onClick={() => setFilterOpen(open => !open)} aria-label="Filtreler" aria-expanded={filterOpen} aria-controls="search-filter-panel" className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border transition ${filterOpen || hasAdvancedFilters ? "border-[#a387dc]/60 bg-[#a387dc]/15 text-[#c2adee]" : "border-[#a387dc]/30 bg-[#211a30] text-[#c2adee]"}`}>
+              <SlidersHorizontal aria-hidden="true" className="h-5 w-5" />
+              {hasAdvancedFilters && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#a387dc]" />}
+            </button>
           </div>
-
-          <div className="mt-5 flex flex-col gap-4">
+          <div id="search-filter-panel" hidden={!filterOpen} className={filterOpen ? "mt-3 flex max-w-[780px] flex-col gap-3 rounded-xl border border-white/10 bg-[#15121d] p-3 sm:p-4" : "hidden"}>
             <div className="flex min-w-0 w-full gap-2 overflow-x-auto pb-2 scrollbar-hide">
               {genres.map((genre) => (
                 <button
                   key={genre}
                   type="button"
                   onClick={() => setSelectedGenre(genre)}
-                  className={`h-9 shrink-0 rounded-md border px-3 text-xs font-bold transition ${
+                  aria-pressed={selectedGenre === genre}
+                  className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold transition ${
                     selectedGenre === genre
                       ? "border-primary/50 bg-primary/90 text-primary-foreground"
                       : "border-white/10 bg-white/[0.045] text-zinc-300 hover:border-primary/30 hover:bg-white/[0.075] hover:text-white"
@@ -204,9 +196,10 @@ export default function Search() {
                     key={value}
                     type="button"
                     onClick={() => setTypeFilter(value)}
+                    aria-pressed={typeFilter === value}
                     className={`flex h-10 items-center justify-center gap-2 rounded-md px-3 text-sm font-bold transition ${
                       typeFilter === value
-                        ? "bg-foreground text-background"
+                        ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                     }`}
                   >
@@ -216,7 +209,7 @@ export default function Search() {
                 ))}
               </div>
 
-              <label className="relative flex h-12 min-w-[13rem] items-center rounded-lg border border-white/10 bg-white/[0.045] px-3">
+              <label className="relative flex h-12 min-w-[10rem] items-center rounded-lg border border-white/10 bg-white/[0.045] px-3">
                 <SlidersHorizontal className="mr-2 h-4 w-4 text-muted-foreground" />
                 <select
                   value={sortMode}
@@ -266,7 +259,7 @@ export default function Search() {
                 <SearchIcon className="h-5 w-5" />
               </div>
               <h2 className="mt-4 text-xl font-extrabold">Sonuç yok</h2>
-              <p className="mt-2 text-sm text-muted-foreground">Filtreleri daraltan bir eşleşme bulunamadı.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Aramana uygun sonuç bulunamadı.</p>
               {hasFilters && (
                 <Button variant="secondary" className="mt-5" onClick={clearFilters}>
                   <X className="mr-2 h-4 w-4" />

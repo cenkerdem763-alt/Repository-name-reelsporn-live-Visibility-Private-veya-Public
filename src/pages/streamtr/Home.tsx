@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Play, Search as SearchIcon } from "lucide-react";
+import { Play, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
 import { ReelsFeed } from "@/components/streamtr/ReelsFeed";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
@@ -124,7 +124,7 @@ export default function Home() {
         path="/"
       />
       <ReelsFeed items={visibleTitles} />
-      <main className="hidden min-h-screen bg-[linear-gradient(180deg,#080808_0%,#050505_44%,#020202_100%)] pb-20 md:block">
+      <main className="hidden min-h-screen bg-[linear-gradient(180deg,#0c0912_0%,#08060d_44%,#060509_100%)] pb-20 md:block">
       <section className="border-b border-white/[.08] bg-[radial-gradient(ellipse_at_52%_-15%,rgba(121,83,185,.13),transparent_65%),#09070e] px-4 pb-5 pt-24 md:px-8">
         <div className="mx-auto max-w-[1480px]">
           <div className="mb-6 flex items-end justify-between gap-4">
@@ -135,14 +135,18 @@ export default function Home() {
             </div>
             <Link to="/yasal-uyari" className="hidden shrink-0 text-xs font-semibold text-zinc-500 transition hover:text-white lg:block">Yasal uyarı</Link>
           </div>
-          <form onSubmit={(event) => { event.preventDefault(); navigate(query.trim() ? `/ara?q=${encodeURIComponent(query.trim())}` : "/ara"); }} role="search" className="relative max-w-[1050px]">
-            <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-            <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Videolarda ara" placeholder="Video, kategori veya başlık ara..." className="h-14 w-full rounded-2xl border border-white/15 bg-[#171320] pl-14 pr-24 text-[15px] text-white shadow-[0_14px_38px_rgba(0,0,0,.20)] outline-none transition placeholder:text-zinc-500 focus:border-primary/70 focus:ring-2 focus:ring-primary/15" />
-            <button type="submit" className="absolute right-1.5 top-1/2 h-11 -translate-y-1/2 rounded-xl bg-primary px-5 text-sm font-extrabold text-white transition hover:brightness-110">Ara</button>
-          </form>
-          <nav aria-label="Video filtreleri" className="mt-5 flex max-w-full gap-2 overflow-x-auto pb-1 scrollbar-hide">
+          <div className="flex max-w-[780px] items-center gap-2">
+            <form onSubmit={(event) => { event.preventDefault(); navigate(query.trim() ? `/ara?q=${encodeURIComponent(query.trim())}` : "/ara"); }} role="search" className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#171320] px-3 focus-within:border-[#a387dc]/70 focus-within:ring-2 focus-within:ring-[#a387dc]/15">
+              <SearchIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-[#a387dc]" />
+              <input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Videolarda ara" placeholder="Video veya kategori ara" className="min-w-0 flex-1 bg-transparent text-[15px] text-white outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden" />
+              {query && <button type="button" onClick={() => setQuery("")} aria-label="Aramayı temizle" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>}
+              <button type="submit" className="h-9 shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:brightness-110">Ara</button>
+            </form>
+            <Link to={`/ara?filters=1${query.trim() ? "&q=" + encodeURIComponent(query.trim()) : ""}`} aria-label="Arama filtreleri" title="Arama filtreleri" className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[#a387dc]/30 bg-[#211a30] text-[#c2adee] hover:bg-[#2a2140]"><SlidersHorizontal className="h-5 w-5" /></Link>
+          </div>
+          <nav aria-label="Video filtreleri" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {categoryChips.map(chip => (
-              <button key={chip} type="button" aria-pressed={selectedChip === chip} onClick={() => { setSelectedChip(chip); setSearchParams({}); }} className={`h-10 shrink-0 rounded-xl border px-4 text-xs font-bold transition md:text-sm ${selectedChip === chip ? "border-primary bg-primary text-white shadow-[0_8px_22px_rgba(121,83,185,.2)]" : "border-white/10 bg-white/[.055] text-zinc-300 hover:border-white/25 hover:bg-white/10 hover:text-white"}`}>{chip}</button>
+              <button key={chip} type="button" aria-pressed={selectedChip === chip} onClick={() => { setSelectedChip(chip); setSearchParams({}); }} className={`h-9 shrink-0 rounded-full border px-4 text-xs font-semibold transition md:text-sm ${selectedChip === chip ? "border-primary bg-primary text-white shadow-[0_8px_22px_rgba(121,83,185,.2)]" : "border-white/10 bg-white/[.055] text-zinc-300 hover:border-white/25 hover:bg-white/10 hover:text-white"}`}>{chip}</button>
             ))}
           </nav>
         </div>
