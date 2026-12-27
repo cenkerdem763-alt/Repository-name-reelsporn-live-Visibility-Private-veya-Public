@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Mail } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 const pages = {
   "reklam-iletisim": {
@@ -13,10 +14,10 @@ const pages = {
       },
       {
         title: "İletişim",
-        body: "Reklam, teknik destek veya içerik talepleri için e-posta üzerinden dönüş yapılır.",
+        body: "Reklam, iş birliği, teknik destek, şikâyet ve içerik kaldırma talepleriniz için e-posta üzerinden ulaşabilirsiniz.",
       },
     ],
-    cta: "reklam@reelsporn.live",
+    cta: CONTACT_EMAIL,
   },
   hakkimizda: {
     title: "Hakkımızda",

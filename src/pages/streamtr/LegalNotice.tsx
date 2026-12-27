@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, Mail, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 const sections = [
   {
@@ -82,7 +83,7 @@ export default function LegalNotice() {
           <section className="mt-10 rounded-2xl border border-primary/20 bg-primary/[.055] px-5 py-6">
             <h2 className="text-xl font-black">İletişim ve Kaldırma Talebi</h2>
             <p className="mt-2 text-sm leading-7 text-zinc-300">İçerik bağlantısını ve talebinizin gerekçesini belirterek iletişim kanalı üzerinden başvurabilirsiniz. Kişisel ve mahrem materyalleri e-postaya eklemeyiniz.</p>
-            <a href="mailto:reklam@reelsporn.live?subject=Icerik%20Kaldirma%20Talebi" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:brightness-110"><Mail className="h-4 w-4" /> reklam@reelsporn.live</a>
+            <a href={`mailto:${CONTACT_EMAIL}?subject=Icerik%20Kaldirma%20Talebi`} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:brightness-110"><Mail className="h-4 w-4" /> {CONTACT_EMAIL}</a>
           </section>
         </div>
       </div>

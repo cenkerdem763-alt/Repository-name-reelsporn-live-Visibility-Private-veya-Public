@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { BadgeInfo, Megaphone, ShieldCheck, Scale } from "lucide-react";
+import { BadgeInfo, Mail, Megaphone, ShieldCheck, Scale } from "lucide-react";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 const footerLinks = [
   {
@@ -67,6 +68,11 @@ export function Footer() {
             </Link>
           ))}
         </nav>
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-5 text-sm">
+          <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+          <span className="text-muted-foreground">E-posta:</span>
+          <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-semibold text-foreground transition hover:text-primary hover:underline">{CONTACT_EMAIL}</a>
+        </div>
         <p className="text-xs text-zinc-500">Üçüncü taraf kaynaklardan gelen etiketler videonun dilini veya paylaşım iznini tek başına doğrulamaz. <Link to="/yasal-uyari" className="underline hover:text-white">İçerik bildirimi ve kullanım koşulları</Link>.</p>
         <p className="text-xs">© {new Date().getFullYear()} ReelsPorn. Tüm hakları saklıdır.</p>
       </div>
