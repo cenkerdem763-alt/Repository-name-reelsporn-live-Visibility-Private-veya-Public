@@ -339,12 +339,6 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
         })}
       </div>}
       <header className={`z-30 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] ${view==="grid"?"order-1 shrink-0 border-b border-white/10 bg-[#101014] pb-3":"absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 via-black/80 to-black/20 pb-4"}`}>
-        <div className="mb-2 flex items-center gap-2"><div className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-[#17171c] p-1">
-          <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");searchRef.current?.blur();}} className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-xs font-bold ${view==="grid"?"bg-[#ff496c] text-[#101014]":"text-white/65"}`}><Grid2X2 className="h-4 w-4"/> Videolar</button>
-          <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-xs font-bold ${view==="feed"?"bg-[#ff496c] text-[#101014]":"text-white/65"}`}><Play className="h-4 w-4"/> Akış</button>
-          </div>
-          {view==="feed"&&<button type="button" aria-label="Filtreler" aria-expanded={sheet} aria-haspopup="dialog" onClick={()=>{searchRef.current?.blur();setSheet(true);}} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition ${filterActive?"border-[#ff496c]/60 bg-[#ff496c]/15 text-[#ff879e]":"border-white/15 bg-[#17171c]/95 text-white/80"}`}><SlidersHorizontal className="h-[18px] w-[18px]"/>{filterActive&&<span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ff496c]"/>}</button>}
-        </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
           <form role="search" onSubmit={event=>{event.preventDefault();setSearchQuery(searchDraft.trim());setCategory(ALL);setMode("all");searchRef.current?.blur();}} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#17171c]/95 pl-3 pr-1.5 shadow-md">
@@ -353,6 +347,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             {searchDraft&&<button type="button" aria-label="Aramayı temizle" onClick={()=>{setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className="grid h-8 w-8 shrink-0 place-items-center text-white/70"><X className="h-4 w-4"/></button>}
             <button type="submit" className="h-8 shrink-0 rounded-lg bg-[#ff496c] px-3 text-xs font-bold text-[#101014]">Ara</button>
           </form>
+          {view==="grid"&&<button type="button" onClick={()=>openFeed()} aria-label="Akışa geç" title="Akışa geç" className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#17171c]/95 px-3 text-xs font-semibold text-white/85"><Play className="h-[18px] w-[18px]"/><span className="hidden min-[400px]:inline">Akış</span></button>}
+          {view==="feed"&&<button type="button" aria-label="Filtreler" aria-expanded={sheet} aria-haspopup="dialog" onClick={()=>{searchRef.current?.blur();setSheet(true);}} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition ${filterActive?"border-[#ff496c]/60 bg-[#ff496c]/15 text-[#ff879e]":"border-white/15 bg-[#17171c]/95 text-white/80"}`}><SlidersHorizontal className="h-[18px] w-[18px]"/>{filterActive&&<span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ff496c]"/>}</button>}
         </div>
         {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
