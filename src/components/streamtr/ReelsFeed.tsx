@@ -41,6 +41,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [playing, setPlaying] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [swipeHint, setSwipeHint] = useState(false);
+  const swipeHintShown = useRef(false);
   const controlsTimer = useRef<number | null>(null);
   const filterActive = mode !== "all" || category !== ALL;
   const [time, setTime] = useState(0);
@@ -66,6 +68,26 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     // The catalogue is received in newest-first order; stable year sorting preserves that order.
     return mode === "new" ? [...result].sort((a,b) => compareNewest(a,b)) : result;
   }, [playable, category, mode, searchQuery]);
+
+  const hasNextVideo = active < feed.length - 1;
+  useEffect(() => {
+    if (!mobile || view !== "feed" || !hasNextVideo || sheet) {
+      setSwipeHint(false);
+      return;
+    }
+    if (swipeHintShown.current) return;
+    try {
+      if (sessionStorage.getItem("reels-swipe-hint-v1") === "1") {
+        swipeHintShown.current = true;
+        return;
+      }
+      sessionStorage.setItem("reels-swipe-hint-v1", "1");
+    } catch { /* Restricted storage: show once per mounted feed instead. */ }
+    swipeHintShown.current = true;
+    setSwipeHint(true);
+    const timer = window.setTimeout(() => setSwipeHint(false), 1000);
+    return () => window.clearTimeout(timer);
+  }, [mobile, view, hasNextVideo, sheet]);
 
   useEffect(() => {
     const query = window.matchMedia(MOBILE_QUERY);
@@ -352,6 +374,14 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
         </div>
         {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
+      {view==="feed" && swipeHint && hasNextVideo && !sheet && (
+        <div role="status" className="pointer-events-none absolute inset-x-0 bottom-[calc(12.5rem+env(safe-area-inset-bottom))] z-[25] flex justify-center px-4">
+          <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/75 px-4 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-150">
+            <ChevronUp aria-hidden="true" className="h-4 w-4" />
+            Sonraki video için yukarı kaydır
+          </div>
+        </div>
+      )}
       <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(3.25rem+env(safe-area-inset-bottom))] items-start justify-center border-t border-white/10 bg-[#101014]/95 px-4 pt-1 backdrop-blur-lg">
         <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");resetHome();}} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="grid"?"text-[#ff7790]":"text-white/60"}`}><Grid2X2 className="h-[18px] w-[18px]" />Videolar</button>
         <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="feed"?"text-[#ff7790]":"text-white/60"}`}><Play className="h-[18px] w-[18px]" />Akış</button>
