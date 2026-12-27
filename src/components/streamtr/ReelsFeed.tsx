@@ -43,6 +43,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [controlsVisible, setControlsVisible] = useState(true);
   const [swipeHint, setSwipeHint] = useState(false);
   const swipeHintShown = useRef(false);
+  const [feedOrder, setFeedOrder] = useState<{key: string; ids: string[]} | null>(null);
+  const lastFeedStart = useRef<string | null>(null);
   const controlsTimer = useRef<number | null>(null);
   const filterActive = mode !== "all" || category !== ALL;
   const [time, setTime] = useState(0);
@@ -54,7 +56,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
 
   const playable = useMemo(() => items.filter(item=>hasPlayableSource(item)&&isCatalogueDiscoverable(item)), [items]);
   const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(value=>Boolean(value)&&!riskyDiscoveryLabel(value)))], [playable]);
-  const feed = useMemo(() => {
+  const catalogue = useMemo(() => {
     const q = normalizeSearch(searchQuery.trim());
     const discoveryActive = Boolean(q) || mode !== "all" || category !== ALL;
     const result = playable.filter(item =>
@@ -69,6 +71,19 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     return mode === "new" ? [...result].sort((a,b) => compareNewest(a,b)) : result;
   }, [playable, category, mode, searchQuery]);
 
+  const filterKey = JSON.stringify([mode, category, searchQuery]);
+  const feed = useMemo(() => {
+    if (view !== "feed" || mode === "new" || feedOrder?.key !== filterKey) return catalogue;
+    const byId = new Map(catalogue.map(item => [item.id, item]));
+    const ordered: Title[] = [];
+    for (const id of feedOrder.ids) {
+      const item = byId.get(id);
+      if (item) { ordered.push(item); byId.delete(id); }
+    }
+    // Newly loaded records are appended, never reshuffling the current video.
+    return [...ordered, ...byId.values()];
+  }, [view, mode, feedOrder, filterKey, catalogue]);
+
   const hasNextVideo = active < feed.length - 1;
   useEffect(() => {
     if (!mobile || view !== "feed" || !hasNextVideo || sheet) {
@@ -76,13 +91,6 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       return;
     }
     if (swipeHintShown.current) return;
-    try {
-      if (sessionStorage.getItem("reels-swipe-hint-v1") === "1") {
-        swipeHintShown.current = true;
-        return;
-      }
-      sessionStorage.setItem("reels-swipe-hint-v1", "1");
-    } catch { /* Restricted storage: show once per mounted feed instead. */ }
     swipeHintShown.current = true;
     setSwipeHint(true);
     const timer = window.setTimeout(() => setSwipeHint(false), 1000);
@@ -219,8 +227,24 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     }
   }
 
-  function openFeed(index = activeRef.current) {
-    const next = Math.max(0, Math.min(index, feed.length - 1));
+  function openFeed(index?: number) {
+    if (view === "feed") return;
+    swipeHintShown.current = false;
+    setSwipeHint(false);
+
+    let next = 0;
+    let ordered = catalogue;
+    if (typeof index === "number") {
+      // Opening a specific card always preserves the selected video.
+      next = Math.max(0, Math.min(index, catalogue.length - 1));
+    } else if (mode !== "new" && catalogue.length > 1) {
+      // Rotate the start on each explicit feed entry. No reordering while watching.
+      const previous = catalogue.findIndex(item => item.id === lastFeedStart.current);
+      const start = previous < 0 ? Math.floor(Math.random() * catalogue.length) : (previous + 1) % catalogue.length;
+      ordered = [...catalogue.slice(start), ...catalogue.slice(0, start)];
+    }
+    lastFeedStart.current = ordered[next]?.id ?? null;
+    setFeedOrder({key: filterKey, ids: ordered.map(item => item.id)});
     activeRef.current = next;
     setActive(next);
     setPaused(false);
