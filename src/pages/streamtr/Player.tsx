@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward,
+  ArrowLeft, Maximize, Minimize, Pause, Play, SkipBack, SkipForward,
   Volume2, VolumeX,
 } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
@@ -13,7 +13,6 @@ import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackS
 import { usePlaybackSession } from "@/hooks/usePlaybackSession";
 import { PlaybackFeedback } from "@/components/streamtr/PlaybackFeedback";
 import { ReportVideoLink } from "@/components/streamtr/ReportVideoLink";
-import { displayVideoDuration } from "@/lib/videoLocale";
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 2];
 
@@ -47,7 +46,7 @@ function PlayerIconButton({
     <button
       type="button"
       onClick={onClick}
-      className={`grid h-11 w-11 shrink-0 place-items-center rounded-md border border-white/10 bg-white/[0.08] text-white/90 backdrop-blur-md transition hover:bg-white/[0.14] active:scale-95 ${
+      className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white/90 transition hover:bg-white/[0.10] active:bg-white/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc] ${
         active ? "border-primary/50 text-primary" : ""
       } ${className}`}
       aria-label={label}
@@ -181,7 +180,7 @@ export default function Player() {
   const resetHide = () => {
     setShowControls(true);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setShowControls(false), 3500);
+    if (playing && !showSettings) hideTimer.current = window.setTimeout(() => setShowControls(false), 3200);
   };
 
   useEffect(() => {
@@ -189,7 +188,7 @@ export default function Player() {
     return () => {
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
-  }, []);
+  }, [id, playing, showSettings]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -244,7 +243,8 @@ export default function Player() {
     <div
       ref={wrapRef}
       className="fixed inset-0 z-[100] grid select-none place-items-center bg-black text-white"
-      onMouseMove={resetHide}
+      onPointerMove={(event) => { if (event.pointerType === "mouse") resetHide(); }}
+      onFocusCapture={resetHide}
       onClick={(e) => { if (e.target === e.currentTarget) togglePlay(); }}
     >
       {embedSrc && (
@@ -276,25 +276,25 @@ export default function Player() {
         preload="metadata"
         poster={cover}
         className={embedSrc ? "hidden" : "h-full w-full object-contain"}
-        onClick={togglePlay}
+        onClick={() => { if (playing && !showControls) resetHide(); else { resetHide(); togglePlay(); } }}
       />
 
       {!embedSrc && <PlaybackFeedback status={sourceStatus} onRetry={() => { setPlaying(false); setRetry(value => value + 1); }} />}
 
       {!embedSrc && !sourceFailed && !playing && <button type="button" aria-label="Oynat" onClick={togglePlay} className="absolute left-1/2 top-1/2 z-10 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white md:hidden"><Play className="h-6 w-6 fill-current" /></button>}
-      {!embedSrc && <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${showControls || !playing ? "opacity-100" : "opacity-0"}`}>
+      {!embedSrc && <div className="pointer-events-none absolute inset-0">
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/88 via-black/42 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/92 via-black/54 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
 
         <div className="pointer-events-auto absolute left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex items-start justify-between gap-3 md:left-6 md:right-6">
           <button onClick={() => nav(-1)} className="flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
             <ArrowLeft className="h-5 w-5 shrink-0" />
             <span className="text-sm font-semibold">Geri</span>
           </button>
-          <ReportVideoLink videoId={item.id} className="bg-black/40" />
+          <ReportVideoLink videoId={item.id} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
         </div>
 
-        <div className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 md:flex">
+        <div className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 transition-opacity duration-200 focus-within:pointer-events-auto focus-within:opacity-100 md:flex ${showControls || !playing ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
           <PlayerIconButton label="10 saniye geri" onClick={() => seek(-10)} className="h-14 w-14 rounded-full">
             <SkipBack className="h-6 w-6" />
           </PlayerIconButton>
@@ -311,23 +311,24 @@ export default function Player() {
           </PlayerIconButton>
         </div>
 
-        <div className="pointer-events-auto absolute inset-x-0 bottom-0 space-y-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6 md:pb-6">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-6 md:pb-4">
           <div className="max-w-3xl">
-            <h1 className="line-clamp-1 text-sm font-semibold leading-tight text-white md:text-xl">{item.title}</h1>
+            <h1 className="line-clamp-1 text-base font-semibold leading-tight text-white md:text-xl">{item.title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/65 md:text-xs">
               <span>{item.rating || "18+"}</span>
-              {displayVideoDuration(item.duration) && <span>{displayVideoDuration(item.duration)}</span>}
               <AddedDate item={item}/>
             </div>
           </div>
           <input
-            type="range" min={0} max={duration || 0} value={time}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            className="h-2 w-full cursor-pointer accent-primary"
+            type="range" min={0} max={Number.isFinite(duration) && duration > 0 ? duration : 1} step={0.1} value={Number.isFinite(time) && Number.isFinite(duration) ? Math.min(time, duration) : 0} disabled={!Number.isFinite(duration) || duration <= 0}
+            onPointerDown={resetHide}
+            onChange={(e) => { resetHide(); seekTo(Number(e.target.value)); }}
+            className="reels-seek pointer-events-auto block h-8 w-full cursor-pointer"
+            style={{"--seek-progress": `${Number.isFinite(time) && Number.isFinite(duration) && duration > 0 ? Math.max(0, Math.min(100, time / duration * 100)) : 0}%`} as CSSProperties}
             aria-label="İlerleme"
           />
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+          <div onPointerDown={resetHide} className={`flex items-center justify-between gap-1 transition-opacity duration-200 focus-within:pointer-events-auto focus-within:opacity-100 ${showControls || !playing || showSettings ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
+            <div className="flex min-w-0 items-center gap-1">
               <PlayerIconButton label={playing ? "Duraklat" : "Oynat"} onClick={togglePlay}>
                 {playing ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
               </PlayerIconButton>
@@ -337,6 +338,9 @@ export default function Player() {
               <PlayerIconButton label="10 saniye ileri" onClick={() => seek(10)} className="hidden sm:grid">
                 <SkipForward className="h-5 w-5" />
               </PlayerIconButton>
+              <span className="ml-1 shrink-0 text-xs tabular-nums text-white/76 md:text-sm">{fmt(time)} / {fmt(duration)}</span>
+            </div>
+            <div className="relative flex shrink-0 items-center gap-0.5 md:gap-2">
               <PlayerIconButton label={muted ? "Sesi aç" : "Sessize al"} onClick={toggleMute}>
                 {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </PlayerIconButton>
@@ -350,17 +354,14 @@ export default function Player() {
                 className="hidden h-2 w-24 cursor-pointer accent-primary lg:block"
                 aria-label="Ses seviyesi"
               />
-              <span className="ml-1 shrink-0 text-xs tabular-nums text-white/76 md:text-sm">{fmt(time)} / {fmt(duration)}</span>
-            </div>
-            <div className="relative flex shrink-0 items-center gap-1.5 md:gap-2">
-              <PlayerIconButton label="Ayarlar" onClick={() => setShowSettings((v) => !v)}>
-                <Settings className="h-5 w-5" />
+              <PlayerIconButton label={`Oynatma hızı: ${rate} kat`} onClick={() => setShowSettings((v) => !v)} active={showSettings}>
+                <span className="text-xs font-semibold tabular-nums">{rate}×</span>
               </PlayerIconButton>
               <PlayerIconButton label="Tam ekran" onClick={toggleFs}>
                 {fs ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
               </PlayerIconButton>
               {showSettings && (
-                <div className="absolute bottom-14 right-0 w-60 rounded-md border border-white/10 bg-zinc-950/96 p-2 shadow-[0_18px_54px_rgba(0,0,0,0.38)] backdrop-blur-xl animate-scale-in">
+                <div className="absolute bottom-14 right-0 w-60 rounded-md border border-white/10 bg-[#15121d] p-2 shadow-[0_18px_54px_rgba(0,0,0,0.38)] backdrop-blur-xl animate-scale-in">
                   <div className="px-2 py-1 text-xs font-bold text-white/46">Oynatma hızı</div>
                   <div className="grid grid-cols-5 gap-1 pb-2">
                     {playbackRates.map((nextRate) => (

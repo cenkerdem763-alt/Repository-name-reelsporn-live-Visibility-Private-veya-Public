@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Grid2X2, House, Maximize, Pause, Play, Search, 
 import { useNavigate } from "react-router-dom";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
-import { displayVideoTitle, displayVideoGenre, displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
+import { displayVideoTitle, displayVideoGenre, displayVideoDuration } from "@/lib/videoLocale";
 import { StreamVideo } from "./StreamVideo";
 import { ReportVideoLink } from "./ReportVideoLink";
 import { VideoArtwork } from "./VideoArtwork";
@@ -372,42 +372,41 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                 <button type="button" aria-label={playing && selected ? (controlsVisible ? "Duraklat" : "Oynatma kontrollerini göster") : "Oynat"}
                   className="absolute inset-0 z-10 touch-pan-y" onClick={() => { if (!selected) return; if (playing && !controlsVisible) revealControls(); else { revealControls(); togglePlay(); } }} />
               )}
-              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.38),transparent_20%,transparent_65%,rgba(0,0,0,.64)_100%)]" />
+              <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.38),transparent_20%,transparent_68%,rgba(0,0,0,.28)_100%)]" />
               {selected && !isEmbed && !unavailable && !playing && (
                 <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/45">
                   <Play className="h-5 w-5 fill-white" />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 px-3.5 pb-2 pt-3">
+              <div className="absolute inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3.5 pb-1 pt-7">
                 {index === feed.length - 1 && canLoadMore && onLoadMore && <div className="mb-2 flex justify-center"><button type="button" onClick={onLoadMore} disabled={loadingMore} className="rounded-lg border border-white/15 bg-black/55 px-4 py-2 text-xs font-semibold disabled:opacity-50">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button></div>}
-                <div className="mb-2 flex items-start gap-2">
+                <div className="flex items-center justify-between gap-3">
                   <div className="pointer-events-none min-w-0 flex-1">
-                  <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
-                  <div className="mt-1 flex items-center gap-2 text-[10px] text-white/70">
+                  <h2 className="line-clamp-2 text-base font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
+                  <div className="mt-1 flex items-center gap-2.5 text-[11px] text-white/65">
                     <span>{item.rating || "18+"}</span>
                     <AddedDate item={item}/>
-                    {item.genres.find(isDisplayVideoGenre) && <span>{displayVideoGenre(item.genres.find(isDisplayVideoGenre) || "")}</span>}
                   </div>
                   </div>
-                  <ReportVideoLink videoId={item.id} compact className="bg-black/40" />
+                  <ReportVideoLink videoId={item.id} compact className="h-11 w-11 rounded-xl border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
                 </div>
                 {!isEmbed && !unavailable ? (
                   <div onPointerDown={revealControls} onFocusCapture={revealControls}>
-                    <div className={`flex items-center gap-1 transition-opacity duration-200 focus-within:opacity-100 focus-within:pointer-events-auto ${!selected || !playing || controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-                      <button type="button" disabled={!selected} onClick={()=>{revealControls();togglePlay();}} aria-label={selected && playing ? "Duraklat" : "Oynat"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10">
-                        {selected && playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                      </button>
-                      <span className="min-w-0 flex-1 text-[10px] font-medium tabular-nums tracking-wide text-white/70">{selected ? formatTime(time) : "0:00"}{selected && duration > 0 ? " / " + formatTime(duration) : ""}</span>
-                      <button type="button" onClick={()=>{revealControls();toggleMute();}} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10">
-                        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-                      </button>
-                      <button type="button" disabled={!selected} onClick={() => setPlaybackRate(rate => { const rates = [0.75,1,1.25,1.5,2]; return rates[(rates.indexOf(rate)+1)%rates.length]; })} aria-label={`Oynatma hızı ${playbackRate} kat; değiştirmek için dokunun`} className="grid h-9 min-w-9 shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums active:bg-white/10">{playbackRate}×</button>
-                      <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10"><Maximize className="h-4 w-4" /></button>
-                    </div>
                     <input type="range" min={0} max={selected ? duration || 1 : 1} step={0.1}
                       value={selected && duration ? Math.min(time, duration) : 0} disabled={!selected || !duration}
                       onChange={event => {revealControls();seek(Number(event.currentTarget.value));}} aria-label="Video konumu"
-                      className="reels-seek block h-7 w-full cursor-pointer" style={{"--seek-progress": `${selected && duration > 0 ? Math.max(0, Math.min(100, time / duration * 100)) : 0}%`} as CSSProperties} />
+                      className="reels-seek block h-8 w-full cursor-pointer" style={{"--seek-progress": `${selected && duration > 0 ? Math.max(0, Math.min(100, time / duration * 100)) : 0}%`} as CSSProperties} />
+                    <div className={`flex items-center gap-1 transition-opacity duration-200 focus-within:opacity-100 focus-within:pointer-events-auto ${!selected || !playing || controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+                      <button type="button" disabled={!selected} onClick={()=>{revealControls();togglePlay();}} aria-label={selected && playing ? "Duraklat" : "Oynat"} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
+                        {selected && playing ? <Pause className="h-[18px] w-[18px]" /> : <Play className="h-[18px] w-[18px]" />}
+                      </button>
+                      <span className="min-w-0 flex-1 text-xs font-medium tabular-nums text-white/75">{selected ? formatTime(time) : "0:00"}{selected && duration > 0 ? " / " + formatTime(duration) : ""}</span>
+                      <button type="button" onClick={()=>{revealControls();toggleMute();}} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
+                        {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
+                      </button>
+                      <button type="button" disabled={!selected} onClick={() => setPlaybackRate(rate => { const rates = [0.75,1,1.25,1.5,2]; return rates[(rates.indexOf(rate)+1)%rates.length]; })} aria-label={`Oynatma hızı ${playbackRate} kat; değiştirmek için dokunun`} className="grid h-11 min-w-11 shrink-0 place-items-center rounded-xl px-1 text-xs font-semibold tabular-nums active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">{playbackRate}×</button>
+                      <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]"><Maximize className="h-[18px] w-[18px]" /></button>
+                    </div>
                   </div>
                 ) : (
                   <div className="flex justify-end gap-1">
