@@ -247,7 +247,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     setFeedOrder({key: filterKey, ids: ordered.map(item => item.id)});
     activeRef.current = next;
     setActive(next);
-    setPaused(false);
+    // A direct card selection opens paused; the explicit Akış mode keeps its behavior.
+    setPaused(typeof index === "number");
     setView("feed");
     searchRef.current?.blur();
   }
