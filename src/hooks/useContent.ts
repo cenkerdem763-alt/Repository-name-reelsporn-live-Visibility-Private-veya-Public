@@ -1,6 +1,7 @@
 import { fetchEpornerTitles, fetchEpornerTitleById } from "@/lib/eporner";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeVideoSource } from "@/lib/videoSources";
+import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { supabase } from "@/integrations/supabase/client";
 import { demoTitle, withTemporaryDemo } from "@/data/demoContent";
 import type { Tables } from "@/integrations/supabase/types";
@@ -24,7 +25,7 @@ const LIVEADMIN_CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
 async function fetchLiveAdminTitles(): Promise<Title[]> {
   const response = await fetch(LIVEADMIN_CATALOG_URL, { headers: { Accept: "application/json" }, cache: "no-cache" });
   if (!response.ok) throw new Error(`LiveAdmin catalogue returned HTTP ${response.status}`);
-  return withoutBrokenTitles(mapJsonTitles(await response.json()));
+  return withoutBrokenTitles(mapJsonTitles(await response.json())).filter(isCatalogueDiscoverable);
 }
 const useWordPress = sourceChoice === "wordpress" && hasWordPressConfig;
 const useLocalJson = !hasSupabaseConfig && !useWordPress && !useLiveAdmin && !useEporner;
@@ -230,3 +231,4 @@ export function useContentRows() {
     },
   });
 }
+

@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Mail, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -57,6 +58,13 @@ const sections = [
 ];
 
 export default function LegalNotice() {
+  const [params] = useSearchParams();
+  const video = params.get("video");
+  const videoUrl = video && video.length <= 200 ? `https://www.reelsporn.live/icerik/${encodeURIComponent(video)}` : "";
+  const body = videoUrl ? `İlgili sayfa: ${videoUrl}\nBildirim gerekçesi: \n\nLütfen mahrem görüntü veya kişisel belge eklemeyin.` : "";
+  useEffect(() => {
+    if (videoUrl) document.getElementById("bildirim")?.scrollIntoView({ block: "start" });
+  }, [videoUrl]);
   return (
     <main className="min-h-screen bg-[linear-gradient(170deg,#151015,#09090b_38%,#050505)] px-4 pb-20 pt-24 text-white md:px-8">
       <Seo title="Yasal Uyarı ve İçerik Kaldırma | ReelsPorn" description="ReelsPorn 18+ kullanım koşulları, içerik politikası, mahremiyet ve telif hakkı bildirimleri ile içerik kaldırma prosedürü." path="/yasal-uyari" />
@@ -80,13 +88,15 @@ export default function LegalNotice() {
               </section>
             ))}
           </div>
-          <section className="mt-10 rounded-2xl border border-primary/20 bg-primary/[.055] px-5 py-6">
+          <section id="bildirim" className="mt-10 scroll-mt-24 rounded-2xl border border-primary/20 bg-primary/[.055] px-5 py-6">
             <h2 className="text-xl font-black">İletişim ve Kaldırma Talebi</h2>
             <p className="mt-2 text-sm leading-7 text-zinc-300">İçerik bağlantısını ve talebinizin gerekçesini belirterek iletişim kanalı üzerinden başvurabilirsiniz. Kişisel ve mahrem materyalleri e-postaya eklemeyiniz.</p>
-            <a href={`mailto:${CONTACT_EMAIL}?subject=Icerik%20Kaldirma%20Talebi`} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:brightness-110"><Mail className="h-4 w-4" /> {CONTACT_EMAIL}</a>
+            {videoUrl && <p className="mt-3 break-all rounded-lg bg-black/30 p-3 text-xs text-white/80">İlgili sayfa: {videoUrl}</p>}
+            <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("İçerik kaldırma talebi")}${body ? `&body=${encodeURIComponent(body)}` : ""}`} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white transition hover:brightness-110"><Mail className="h-4 w-4" /> {CONTACT_EMAIL}</a>
           </section>
         </div>
       </div>
     </main>
   );
 }
+

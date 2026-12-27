@@ -10,7 +10,9 @@ import { normalizePlayableSource, type Title } from "@/data/content";
 import { AddedDate } from "@/components/streamtr/AddedDate";
 import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
-import { attachPlayback } from "@/lib/playerEngine";
+import { usePlaybackSession } from "@/hooks/usePlaybackSession";
+import { PlaybackFeedback } from "@/components/streamtr/PlaybackFeedback";
+import { ReportVideoLink } from "@/components/streamtr/ReportVideoLink";
 import { displayVideoDuration } from "@/lib/videoLocale";
 
 const playbackRates = [0.75, 1, 1.25, 1.5, 2];
@@ -123,11 +125,13 @@ export default function Player() {
   const [duration, setDuration] = useState(0);
   const [showControls, setShowControls] = useState(true);
   const [fs, setFs] = useState(false);
-  const [sourceFailed, setSourceFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [rate, setRate] = useState(1);
   const [showSettings, setShowSettings] = useState(false);
   const hideTimer = useRef<number | null>(null);
+  const directSource = item ? getDirectPlaybackSource(item) : "";
+  const sourceStatus = usePlaybackSession(videoRef, directSource, Boolean(item && !getEmbedPlaybackSource(item)), retry);
+  const sourceFailed = sourceStatus === "error";
 
   const related = useMemo(() => {
     if (!item) return [];
@@ -166,13 +170,7 @@ export default function Player() {
     };
   }, [id, item?.id, updateProgress]);
 
-  useEffect(() => {
-    const video=videoRef.current;
-    if(!video||!item||getEmbedPlaybackSource(item))return;
-    setSourceFailed(false);
-    setPlaying(false);
-    return attachPlayback(video,getDirectPlaybackSource(item),()=>setSourceFailed(true));
-  },[item?.id,item?.videoUrl,item?.trailerUrl,retry]);
+
 
   useEffect(() => {
     const onFs = () => setFs(!!document.fullscreenElement);
@@ -266,6 +264,7 @@ export default function Player() {
               <button type="button" onClick={() => nav(-1)} className="pointer-events-auto flex max-w-[65%] items-center gap-2 rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-left text-sm font-bold backdrop-blur-xl transition hover:bg-black/90" aria-label="Geri dön">
                 <ArrowLeft className="h-5 w-5 shrink-0" /><span className="truncate">Geri dön</span>
               </button>
+              <ReportVideoLink videoId={item.id} compact className="pointer-events-auto bg-black/70"/>
               <Link to={`/icerik/${item.id}`} className="pointer-events-auto rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-xs font-bold backdrop-blur-xl transition hover:bg-black/90">Video detayları</Link>
             </div>
           </div>
@@ -275,28 +274,24 @@ export default function Player() {
         ref={videoRef}
         playsInline
         preload="metadata"
-        onError={() => setSourceFailed(true)}
         poster={cover}
         className={embedSrc ? "hidden" : "h-full w-full object-contain"}
         onClick={togglePlay}
       />
 
-      {!embedSrc && sourceFailed && <div className="absolute inset-0 z-40 grid place-items-center bg-black/85 px-6 text-center">
-        <div><h2 className="text-xl font-bold">Video oynatılamıyor</h2>
-        <p className="mt-2 text-sm text-white/60">Bağlantı, erişim izni veya video biçimini kontrol edin.</p>
-        <button type="button" onClick={()=>setRetry(n=>n+1)} className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-semibold">Yeniden dene</button></div>
-      </div>}
+      {!embedSrc && <PlaybackFeedback status={sourceStatus} onRetry={() => { setPlaying(false); setRetry(value => value + 1); }} />}
 
       {!embedSrc && !sourceFailed && !playing && <button type="button" aria-label="Oynat" onClick={togglePlay} className="absolute left-1/2 top-1/2 z-10 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white md:hidden"><Play className="h-6 w-6 fill-current" /></button>}
       {!embedSrc && <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${showControls || !playing ? "opacity-100" : "opacity-0"}`}>
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/88 via-black/42 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/92 via-black/54 to-transparent" />
 
-        <div className="pointer-events-auto absolute left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] flex items-start justify-between gap-3 md:left-6 md:right-6">
+        <div className="pointer-events-auto absolute left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex items-start justify-between gap-3 md:left-6 md:right-6">
           <button onClick={() => nav(-1)} className="flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
             <ArrowLeft className="h-5 w-5 shrink-0" />
             <span className="text-sm font-semibold">Geri</span>
           </button>
+          <ReportVideoLink videoId={item.id} className="bg-black/40" />
         </div>
 
         <div className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 md:flex">
@@ -390,3 +385,4 @@ export default function Player() {
     </div>
   );
 }
+

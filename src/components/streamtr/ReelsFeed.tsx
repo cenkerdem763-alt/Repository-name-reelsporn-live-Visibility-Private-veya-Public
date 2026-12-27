@@ -5,12 +5,14 @@ import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
 import { displayVideoTitle, displayVideoGenre, displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 import { StreamVideo } from "./StreamVideo";
+import { ReportVideoLink } from "./ReportVideoLink";
 import { VideoArtwork } from "./VideoArtwork";
 import { AddedDate } from "./AddedDate";
 import { compareNewest, isCatalogueDiscoverable, riskyDiscoveryLabel } from "@/lib/catalogueMetadata";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
+const GRID_PAGE_SIZE = 24;
 type FeedMode = "all" | "turkish" | "new" | "featured" | "short";
 const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"},{id:"short",label:"Kısa videolar"}];
 const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
@@ -27,6 +29,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const navigate = useNavigate();
   const [mobile, setMobile] = useState(isMobileViewport);
   const [view, setView] = useState<"grid" | "feed">("grid");
+  const [gridLimit, setGridLimit] = useState(GRID_PAGE_SIZE);
   const [category, setCategory] = useState(ALL);
   const [mode, setMode] = useState<FeedMode>("all");
   const [searchDraft, setSearchDraft] = useState("");
@@ -49,6 +52,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const filterActive = mode !== "all" || category !== ALL;
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const scrollRef = useRef<HTMLDivElement>(null);
   const cardsRef = useRef<(HTMLElement | null)[]>([]);
   const activeRef = useRef(0);
@@ -113,6 +117,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   useEffect(() => {
     activeRef.current = 0;
     setActive(0);
+    setGridLimit(GRID_PAGE_SIZE);
     setPlayIntentId(null);
     scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [category, mode, searchQuery]);
@@ -172,6 +177,10 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     };
   }, [active, currentId, currentError, mobile, view]);
 
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.playbackRate = playbackRate;
+  }, [currentId, currentError, view, playbackRate]);
+
   function revealControls() {
     setControlsVisible(true);
     if (controlsTimer.current !== null) window.clearTimeout(controlsTimer.current);
@@ -196,6 +205,20 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     return () => window.removeEventListener("keydown", close);
   }, [sheet]);
 
+  useEffect(() => {
+    if (!mobile || view !== "feed" || sheet) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement | null)?.closest("button, input, textarea, select, a, [contenteditable=true]")) return;
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        const next = activeRef.current + (event.key === "ArrowDown" ? 1 : -1);
+        if (next >= 0 && next < feed.length) cardsRef.current[next]?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [mobile, view, sheet, feed.length]);
+
   function go(index: number) {
     if (index < 0 || index >= feed.length) return;
     cardsRef.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -207,7 +230,12 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     if (!video || !id) return;
     if (video.paused) {
       setPlayIntentId(id);
-      void video.play().catch(() => setPlayIntentId(previous => previous === id ? null : previous));
+      // On a source that is still attaching, retain the explicit play intent.
+      if (video.currentSrc || video.readyState > 0) {
+        void video.play().catch(error => {
+          if (error?.name === "NotAllowedError") setPlayIntentId(previous => previous === id ? null : previous);
+        });
+      }
     } else {
       setPlayIntentId(null);
       video.pause();
@@ -283,7 +311,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             <button type="button" onClick={()=>setSheet(true)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />{category===ALL?"Kategoriler":displayVideoGenre(category)}</button>
           </nav>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
-            {feed.map((item,index) => isCatalogueDiscoverable(item) ? (
+            {feed.slice(0, gridLimit).map((item,index) => isCatalogueDiscoverable(item) ? (
               <article key={item.id} className="min-w-0">
                 <button type="button" onClick={()=>openFeed(index)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
                   <VideoArtwork item={item} />
@@ -295,7 +323,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             ) : null)}
           </div>
           {!feed.length && <p className="py-16 text-center text-sm text-white/55">Bu seçimde video bulunmuyor.</p>}
-          {canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold disabled:opacity-50">{loadingMore?"Yükleniyor...":"Daha fazla video"}</button>}
+          {feed.length > gridLimit ? <button type="button" onClick={() => setGridLimit(value => value + GRID_PAGE_SIZE)} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold">Daha fazla video</button> : canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold disabled:opacity-50">{loadingMore?"Yükleniyor...":"Daha fazla video"}</button>}
         </div>
       ) : <div ref={scrollRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scrollbar-hide">
         {!feed.length ? (
@@ -327,8 +355,10 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   </div>
                 </div>
               ) : !isEmbed && !unavailable && Math.abs(index - active) <= 1 ? (
-                <StreamVideo src={src} poster={cover} active={selected && !sheet && !searchFocused && visible} muted={muted}
-                  paused={playIntentId !== item.id} onError={() => setErrors(previous => ({ ...previous, [item.id]: true }))}
+                <StreamVideo src={src} poster={cover} selected={selected} active={selected && !sheet && !searchFocused && visible} muted={muted}
+                  paused={playIntentId !== item.id}
+                  onPlayBlocked={() => setPlayIntentId(previous => previous === item.id ? null : previous)}
+                  onError={() => { setPlayIntentId(previous => previous === item.id ? null : previous); setErrors(previous => ({ ...previous, [item.id]: true })); }}
                   className="absolute inset-0 h-full w-full object-contain" />
               ) : !unavailable ? (
                 <img src={cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
@@ -349,13 +379,16 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
               )}
               <div className="absolute inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 px-3.5 pb-2 pt-3">
                 {index === feed.length - 1 && canLoadMore && onLoadMore && <div className="mb-2 flex justify-center"><button type="button" onClick={onLoadMore} disabled={loadingMore} className="rounded-lg border border-white/15 bg-black/55 px-4 py-2 text-xs font-semibold disabled:opacity-50">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button></div>}
-                <div className="pointer-events-none mb-2">
+                <div className="mb-2 flex items-start gap-2">
+                  <div className="pointer-events-none min-w-0 flex-1">
                   <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
                   <div className="mt-1 flex items-center gap-2 text-[10px] text-white/70">
                     <span>{item.rating || "18+"}</span>
                     <AddedDate item={item}/>
                     {item.genres.find(isDisplayVideoGenre) && <span>{displayVideoGenre(item.genres.find(isDisplayVideoGenre) || "")}</span>}
                   </div>
+                  </div>
+                  <ReportVideoLink videoId={item.id} compact className="bg-black/40" />
                 </div>
                 {!isEmbed && !unavailable ? (
                   <div onPointerDown={revealControls} onFocusCapture={revealControls}>
@@ -367,6 +400,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                       <button type="button" onClick={()=>{revealControls();toggleMute();}} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10">
                         {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                       </button>
+                      <button type="button" disabled={!selected} onClick={() => setPlaybackRate(rate => { const rates = [0.75,1,1.25,1.5,2]; return rates[(rates.indexOf(rate)+1)%rates.length]; })} aria-label={`Oynatma hızı ${playbackRate} kat; değiştirmek için dokunun`} className="grid h-9 min-w-9 shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold tabular-nums active:bg-white/10">{playbackRate}×</button>
                       <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10"><Maximize className="h-4 w-4" /></button>
                     </div>
                     <input type="range" min={0} max={selected ? duration || 1 : 1} step={0.1}
@@ -429,4 +463,5 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     </section>
   );
 }
+
 
