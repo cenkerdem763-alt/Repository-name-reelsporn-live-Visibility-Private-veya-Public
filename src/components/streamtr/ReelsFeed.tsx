@@ -315,13 +315,13 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             {category!==ALL && <span className="shrink-0 rounded-full border border-[#a387dc]/30 bg-[#a387dc]/10 px-3 py-2 text-xs text-[#c2adee]">{displayVideoGenre(category)}</span>}
           </nav>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
-            {feed.slice(0, gridLimit).map((item,index) => isCatalogueDiscoverable(item) ? (
+            {feed.slice(0, gridLimit).map((item) => isCatalogueDiscoverable(item) ? (
               <article key={item.id} className="min-w-0">
-                <button type="button" onClick={()=>openFeed(index)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
+                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(item.id)}`)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
                   <VideoArtwork item={item} />
                   <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white"><Play className="h-4 w-4 fill-current" /></span>
                 </button>
-                <button type="button" onClick={()=>openFeed(index)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
+                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(item.id)}`)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
                 <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50 flex-wrap"><span>{item.rating || "18+"}</span>{displayVideoDuration(item.duration)&&<span>{displayVideoDuration(item.duration)}</span>}<AddedDate item={item}/></div>
               </article>
             ) : null)}
