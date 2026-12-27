@@ -39,6 +39,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
   const [playIntentId, setPlayIntentId] = useState<string | null>(null);
+  const [controlsStartedId, setControlsStartedId] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -157,6 +158,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   }, [active, feed.length]);
 
   const currentId = feed[active]?.id;
+  useEffect(() => { setControlsStartedId(null); }, [currentId, view]);
   const currentError = currentId ? errors[currentId] : false;
   useEffect(() => {
     setTime(0); setDuration(0); setPlaying(false);
@@ -229,6 +231,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     const id = feed[activeRef.current]?.id;
     if (!video || !id) return;
     if (video.paused) {
+      setControlsStartedId(id);
       setPlayIntentId(id);
       // On a source that is still attaching, retain the explicit play intent.
       if (video.currentSrc || video.readyState > 0) {
@@ -390,7 +393,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   </div>
                   <ReportVideoLink videoId={item.id} compact className="h-11 w-11 rounded-xl border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
                 </div>
-                {!isEmbed && !unavailable ? (
+                {!isEmbed && !unavailable ? (selected && controlsStartedId === item.id && (
                   <div onPointerDown={revealControls} onFocusCapture={revealControls}>
                     <input type="range" min={0} max={selected ? duration || 1 : 1} step={0.1}
                       value={selected && duration ? Math.min(time, duration) : 0} disabled={!selected || !duration}
@@ -408,7 +411,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                       <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-white/5 active:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]"><Maximize className="h-[18px] w-[18px]" /></button>
                     </div>
                   </div>
-                ) : (
+                )) : (
                   <div className="flex justify-end gap-1">
                     {isEmbed && <button type="button" onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-9 w-9 place-items-center rounded-lg bg-black/45"><Maximize className="h-4 w-4" /></button>}
                     <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Önceki video" className="grid h-9 w-9 place-items-center rounded-lg bg-black/45 disabled:opacity-25"><ChevronUp className="h-4 w-4" /></button>

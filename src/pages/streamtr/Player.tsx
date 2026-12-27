@@ -123,6 +123,9 @@ export default function Player() {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [showControls, setShowControls] = useState(true);
+  const [controlsStartedId, setControlsStartedId] = useState<string | null>(null);
+  const hasStartedControls = controlsStartedId === id;
+  useEffect(() => { setControlsStartedId(null); }, [id]);
   const [fs, setFs] = useState(false);
   const [retry, setRetry] = useState(0);
   const [rate, setRate] = useState(1);
@@ -149,7 +152,7 @@ export default function Player() {
       if (v.duration) updateProgress(id, v.currentTime / v.duration);
     };
     const onLoaded = () => setDuration(v.duration || 0);
-    const onPlay = () => setPlaying(true);
+    const onPlay = () => { setPlaying(true); setControlsStartedId(id); };
     const onPause = () => setPlaying(false);
     const onVolume = () => {
       setMuted(v.muted || v.volume === 0);
@@ -215,7 +218,7 @@ export default function Player() {
 
   const togglePlay = () => {
     const v = videoRef.current; if (!v) return;
-    if (v.paused) { void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); } else { v.pause(); setPlaying(false); }
+    if (v.paused) { setControlsStartedId(id); void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); } else { v.pause(); setPlaying(false); }
   };
   const toggleMute = () => { const v = videoRef.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); };
   const changeVolume = (nextVolume: number) => {
@@ -295,9 +298,9 @@ export default function Player() {
         </div>
 
         <div className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 transition-opacity duration-200 focus-within:pointer-events-auto focus-within:opacity-100 md:flex ${showControls || !playing ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
-          <PlayerIconButton label="10 saniye geri" onClick={() => seek(-10)} className="h-14 w-14 rounded-full">
+          {hasStartedControls && <PlayerIconButton label="10 saniye geri" onClick={() => seek(-10)} className="h-14 w-14 rounded-full">
             <SkipBack className="h-6 w-6" />
-          </PlayerIconButton>
+          </PlayerIconButton>}
           <button
             type="button"
             onClick={togglePlay}
@@ -306,9 +309,9 @@ export default function Player() {
           >
             {playing ? <Pause className="h-9 w-9 fill-current" /> : <Play className="h-9 w-9 fill-current" />}
           </button>
-          <PlayerIconButton label="10 saniye ileri" onClick={() => seek(10)} className="h-14 w-14 rounded-full">
+          {hasStartedControls && <PlayerIconButton label="10 saniye ileri" onClick={() => seek(10)} className="h-14 w-14 rounded-full">
             <SkipForward className="h-6 w-6" />
-          </PlayerIconButton>
+          </PlayerIconButton>}
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-6 md:pb-4">
@@ -319,6 +322,7 @@ export default function Player() {
               <AddedDate item={item}/>
             </div>
           </div>
+          {hasStartedControls && <>
           <input
             type="range" min={0} max={Number.isFinite(duration) && duration > 0 ? duration : 1} step={0.1} value={Number.isFinite(time) && Number.isFinite(duration) ? Math.min(time, duration) : 0} disabled={!Number.isFinite(duration) || duration <= 0}
             onPointerDown={resetHide}
@@ -381,6 +385,7 @@ export default function Player() {
               )}
             </div>
           </div>
+          </>}
         </div>
       </div>}
     </div>
