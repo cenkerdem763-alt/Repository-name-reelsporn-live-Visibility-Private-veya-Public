@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Eye } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { useTitle, useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
-import { formatCompactCount, getViewCount } from "@/lib/engagement";
+import { AddedDate } from "@/components/streamtr/AddedDate";
+import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
@@ -42,8 +42,7 @@ function RelatedCard({ item }: { item: Title }) {
           <span>{item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "Video"}</span>
         </div>
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          <Eye className="h-3.5 w-3.5" />
-          {formatCompactCount(getViewCount(item))}
+          <AddedDate item={item}/>
         </div>
       </div>
     </Link>
@@ -61,8 +60,7 @@ export default function Detail() {
   const videoSrc = getDirectPlaybackSource(item);
   const embedSrc = getEmbedPlaybackSource(item);
   const cover = item.backdrop || item.poster || "/placeholder.svg";
-  const related = titles.filter((title) => title.id !== item.id).sort((a, b) => Number(b.genres.some(g => item.genres.includes(g))) - Number(a.genres.some(g => item.genres.includes(g)))).slice(0, 10);
-  const viewCount = getViewCount(item);
+  const related = titles.filter((title) => title.id !== item.id && isCatalogueDiscoverable(title)).sort((a, b) => Number(b.genres.some(g => item.genres.includes(g))) - Number(a.genres.some(g => item.genres.includes(g)))).slice(0, 10);
   const seoDescription = item.description || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.`;
   const seoPath = `/icerik/${item.id}`;
   const videoSchema = {
@@ -97,11 +95,7 @@ export default function Detail() {
           <div className="mt-5 border-b border-white/10 pb-5">
             <h1 className="text-xl font-extrabold leading-tight md:text-2xl">{item.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Eye className="h-4 w-4" />
-                {formatCompactCount(viewCount)} görüntülenme
-              </span>
-              <span>{item.year}</span>
+              <AddedDate item={item} label/>
               <span>{item.duration || "Video"}</span>
               <span>{item.rating || "18+"}</span>
             </div>

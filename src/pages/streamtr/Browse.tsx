@@ -4,12 +4,12 @@ import { ContentCard } from "@/components/streamtr/ContentCard";
 import { Seo } from "@/components/streamtr/Seo";
 import { useAllTitles } from "@/hooks/useContent";
 import { Button } from "@/components/ui/button";
-import { getLikeCount, getViewCount } from "@/lib/engagement";
+import { compareNewest, isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 
 const labels: Record<string, string> = {
   turkce: "Türkçe Reels",
   amator: "Amatör Reels",
-  trend: "Trend Reels",
+  trend: "Öne çıkanlar",
   yeni: "Yeni 18+ Videolar",
   diziler: "Amatör Reels",
   filmler: "Türkçe Reels",
@@ -34,10 +34,10 @@ const seoCopy: Record<string, { description: string; heading: string; paragraphs
     ]
   },
   trend: {
-    description: "Katalogda izlenme bilgileriyle öne çıkan videolara göz atın.",
+    description: "Katalogda öne çıkan olarak işaretlenen kayıtları inceleyin.",
     heading: "Öne çıkan videolar",
     paragraphs: [
-      "Bu sayfa mevcut katalogdaki izlenme ve beğeni göstergelerini kullanarak videoları sıralar. Bu sayılar platform çapında bağımsız ve gerçek zamanlı bir popülerlik ölçümü değildir.",
+      "Bu sayfa öne çıkan olarak işaretlenen kayıtları eklenme tarihine göre sıralar.",
       "Farklı kategoriler arasında geçiş yapabilir, ilgilendiğiniz videonun oynatıcı ve detay bilgilerine ulaşabilirsiniz."
     ]
   },
@@ -64,7 +64,8 @@ export default function Browse() {
   const kind = useLocation().pathname.replace("/", "") || "turkce";
   const label = labels[kind] ?? "Keşfet";
   const copy = seoCopy[kind] ?? seoCopy.turkce;
-  const { data: titles = [] } = useAllTitles();
+  const { data: catalogue = [] } = useAllTitles();
+  const titles = useMemo(()=>catalogue.filter(isCatalogueDiscoverable),[catalogue]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const list = useMemo(() => {
     if (kind === "turkce" || kind === "filmler") {
@@ -75,8 +76,8 @@ export default function Browse() {
       const filtered = titles.filter((title) => matchesAny(title, ["amatör", "amator", "amateur"]));
       return filtered;
     }
-    if (kind === "trend") return [...titles].sort((a, b) => getViewCount(b) - getViewCount(a) || getLikeCount(b) - getLikeCount(a));
-    return [...titles].sort((a, b) => b.year - a.year);
+    if (kind === "trend") return titles.filter(item=>item.featured).sort(compareNewest);
+    return [...titles].sort(compareNewest);
   }, [kind, titles]);
   const visibleItems = list.slice(0, visibleCount);
   const description = copy.description;

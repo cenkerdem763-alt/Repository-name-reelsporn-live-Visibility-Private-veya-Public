@@ -8,6 +8,7 @@ export type Title = {
   poster: string;
   backdrop: string;
   year: number;
+  createdAt?: string;
   duration: string;
   rating: string;
   genres: string[];
@@ -52,6 +53,8 @@ type JsonVideo = {
   duration?: string;
   rating?: string;
   year?: number;
+  createdAt?: string;
+  created_at?: string;
   description?: string;
   videoUrl?: string;
   trailerUrl?: string;
@@ -75,6 +78,7 @@ export function mapTitle(r: Tables<"titles">): Title {
     poster: r.poster_url || "/placeholder.svg",
     backdrop: r.backdrop_url || r.poster_url || "/placeholder.svg",
     year: r.year,
+    createdAt: r.created_at || undefined,
     duration: r.duration,
     rating: r.rating,
     genres: r.genres ?? [],
@@ -124,6 +128,7 @@ function mapJsonVideo(video: JsonVideo, index: number): Title | null {
     poster,
     backdrop,
     year: video.year || new Date().getFullYear(),
+    createdAt: video.createdAt || video.created_at || undefined,
     duration: video.duration || "Video",
     rating: video.rating || "18+",
     genres,

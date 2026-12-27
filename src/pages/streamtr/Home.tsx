@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, Play, Search as SearchIcon } from "lucide-react";
+import { Play, Search as SearchIcon } from "lucide-react";
 import { ReelsFeed } from "@/components/streamtr/ReelsFeed";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
@@ -8,17 +8,18 @@ import { VideoArtwork } from "@/components/streamtr/VideoArtwork";
 import { useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
-import { formatCompactCount, getLikeCount, getViewCount } from "@/lib/engagement";
+import { AddedDate } from "@/components/streamtr/AddedDate";
+import { hasPlayableSource } from "@/lib/playbackSource";
+import { compareNewest, isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 
-const WEEKLY_BEST_CHIP = "Haftanın En İyileri";
-const categoryChips = [WEEKLY_BEST_CHIP, "Türkçe Reels", "Amatör", "Trend Reels", "Yeni", "Popüler"];
+const WEEKLY_BEST_CHIP = "Tümü";
+const categoryChips = [WEEKLY_BEST_CHIP, "Türkçe Reels", "Amatör", "Öne çıkanlar", "Yeni"];
 const categoryDescriptions: Record<string, string> = {
-  [WEEKLY_BEST_CHIP]: "Türkçe yetişkin video kataloğunda öne çıkan içerikleri keşfedin. İzlenme ve beğeni bilgilerine göre sıralanan videoları inceleyebilirsiniz.",
+  [WEEKLY_BEST_CHIP]: "Türkçe yetişkin video kataloğunda öne çıkan içerikleri keşfedin. Kataloğa eklenen kayıtları tarih bilgileriyle inceleyebilirsiniz.",
   "Türkçe Reels": "Türkçe olarak etiketlenmiş kısa video ve reels içeriklerini bir arada inceleyin. Mobil uyumlu oynatıcı ve video detay sayfalarıyla kataloğu keşfedin.",
   "Amatör": "Amatör olarak etiketlenen Türkçe yetişkin videolarını bu bölümde bulabilirsiniz. Başlıklara, video sürelerine ve içerik etiketlerine göz atın.",
-  "Trend Reels": "Türkçe video kataloğundaki öne çıkan reels içeriklerini keşfedin. Popüler başlıkları inceleyip ilginizi çeken videolara geçebilirsiniz.",
+  "Öne çıkanlar": "Türkçe video kataloğundaki öne çıkan reels içeriklerini keşfedin. Kayıtları inceleyip ilginizi çeken videolara geçebilirsiniz.",
   "Yeni": "Katalogda listelenen Türkçe yetişkin videolarını keşfedin. Yeni içerikler kaynak sağlayıcıdan geldikçe liste güncellenir.",
-  "Popüler": "İzlenme verileriyle öne çıkan Türkçe yetişkin videolarını tek bir bölümde inceleyin. Beğendiğiniz içeriklere kolayca ulaşın.",
   "HD": "HD olarak etiketlenen içerikleri ve yüksek çözünürlüklü video seçeneklerini keşfedin. Görüntü kalitesi kaynak videoya ve oynatıcıya bağlıdır.",
   "Kısa Video": "Kısa videoları ve Türkçe reels içeriklerini keşfedin. Süre bilgilerini kontrol ederek izlemek istediğiniz videoyu seçin.",
   "Model": "Model etiketiyle ilişkili Türkçe yetişkin video başlıklarını bir arada inceleyin. Video detayları ve kategoriler arasında gezinin.",
@@ -34,12 +35,8 @@ function normalizeChip(value: string) {
 function getItemsForChip(titles: Title[], chip: string) {
   const normalized = normalizeChip(chip);
 
-  if (chip === WEEKLY_BEST_CHIP) {
-    return [...titles].sort((a, b) => getViewCount(b) - getViewCount(a) || getLikeCount(b) - getLikeCount(a));
-  }
-  if (chip === "Yeni") return [...titles].sort((a, b) => b.year - a.year);
-  if (chip === "Popüler") return [...titles].sort((a, b) => getViewCount(b) - getViewCount(a));
-  if (chip === "Trend Reels") return [...titles].sort((a, b) => getViewCount(b) - getViewCount(a) || getLikeCount(b) - getLikeCount(a));
+  if (chip === WEEKLY_BEST_CHIP || chip === "Yeni") return [...titles].sort(compareNewest);
+  if (chip === "Öne çıkanlar") return titles.filter(item => item.featured).sort(compareNewest);
 
   const filtered = titles.filter((item) =>
     item.genres.some((genre) => normalizeChip(genre).includes(normalized)) ||
@@ -81,7 +78,7 @@ function VideoTile({ item }: { item: Title }) {
           {primaryGenre && <span className="max-w-[45%] truncate">{displayVideoGenre(primaryGenre)}</span>}
           {duration && <span className="tabular-nums">{duration}</span>}
           <span>{item.rating || "18+"}</span>
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1"><Eye className="h-3.5 w-3.5" />{formatCompactCount(getViewCount(item))}</span>
+          <AddedDate item={item} className="sm:ml-auto" />
         </div>
       </div>
     </article>
@@ -103,7 +100,7 @@ export default function Home() {
   const { data: titles = [], isFetching, isError: catalogueError } = useAllTitles();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedChip, setSelectedChip] = useState(categoryChips[0]);
-  const visibleTitles = titles;
+  const visibleTitles = titles.filter(item=>isCatalogueDiscoverable(item)&&hasPlayableSource(item));
   const filteredTitles = getItemsForChip(visibleTitles, selectedChip);
   const sectionTitle = selectedChip === WEEKLY_BEST_CHIP ? "Keşfetmeye Başla" : selectedChip;
   const sectionDescription = categoryDescriptions[selectedChip] ?? categoryDescriptions[WEEKLY_BEST_CHIP];

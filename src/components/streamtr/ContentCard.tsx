@@ -5,6 +5,7 @@ import type { Title } from "@/data/content";
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
 import { VideoHoverPreview } from "./VideoHoverPreview";
 import { VideoArtwork } from "./VideoArtwork";
+import { AddedDate } from "./AddedDate";
 
 export function ContentCard({ item, progress }: { item: Title; progress?: number }) {
   const [previewing, setPreviewing] = useState(false);
@@ -34,6 +35,7 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
           {genre && <span className="max-w-[60%] truncate">{displayVideoGenre(genre)}</span>}
           {duration && <span className="tabular-nums">{duration}</span>}
           <span>{item.rating || "18+"}</span>
+          <AddedDate item={item}/>
         </div>
       </div>
     </article>

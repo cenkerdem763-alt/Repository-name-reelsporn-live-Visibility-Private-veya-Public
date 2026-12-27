@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  ArrowLeft, Eye, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward,
+  ArrowLeft, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward,
   Volume2, VolumeX,
 } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
 import { useAllTitles, useTitle } from "@/hooks/useContent";
 import { normalizePlayableSource, type Title } from "@/data/content";
-import { formatCompactCount, getViewCount } from "@/lib/engagement";
+import { AddedDate } from "@/components/streamtr/AddedDate";
+import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 import { attachPlayback } from "@/lib/playerEngine";
 
@@ -92,8 +93,7 @@ function RelatedRail({ items }: { items: Title[] }) {
                 <div className="min-w-0">
                   <div className="line-clamp-2 text-sm font-semibold leading-5 text-white/92 group-hover:text-primary">{related.title}</div>
                   <div className="mt-1 flex items-center gap-1 text-xs text-white/54">
-                    <Eye className="h-3.5 w-3.5" />
-                    {formatCompactCount(getViewCount(related))}
+                    <AddedDate item={related}/>
                   </div>
                   <div className="mt-1 truncate text-xs text-white/46">{related.genres.slice(0, 2).join(" / ") || "Video"}</div>
                 </div>
@@ -131,9 +131,9 @@ export default function Player() {
     if (!item) return [];
     const primaryGenre = item.genres[0];
     const byGenre = primaryGenre
-      ? titles.filter((title) => title.id !== item.id && title.genres.includes(primaryGenre))
+      ? titles.filter((title) => isCatalogueDiscoverable(title) && title.id !== item.id && title.genres.includes(primaryGenre))
       : [];
-    const fallback = titles.filter((title) => title.id !== item.id && !byGenre.some((relatedTitle) => relatedTitle.id === title.id));
+    const fallback = titles.filter((title) => isCatalogueDiscoverable(title) && title.id !== item.id && !byGenre.some((relatedTitle) => relatedTitle.id === title.id));
     return [...byGenre, ...fallback].slice(0, 8);
   }, [item, titles]);
 
@@ -238,7 +238,6 @@ export default function Player() {
   if (!item) return <div className="grid min-h-screen place-items-center bg-background p-10">İçerik bulunamadı.</div>;
   const cover = item.backdrop || item.poster || "/placeholder.svg";
   const embedSrc = getEmbedPlaybackSource(item);
-  const viewCount = getViewCount(item);
 
   return (
     <div
@@ -313,7 +312,7 @@ export default function Player() {
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/65 md:text-xs">
               <span>{item.rating || "18+"}</span>
               {item.duration && item.duration !== "Video" && <span>{item.duration}</span>}
-              <span>{formatCompactCount(viewCount)} görüntülenme</span>
+              <AddedDate item={item}/>
             </div>
           </div>
           <input

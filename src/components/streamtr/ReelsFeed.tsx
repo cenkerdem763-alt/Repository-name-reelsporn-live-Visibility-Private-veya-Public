@@ -6,6 +6,8 @@ import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } fr
 import { displayVideoTitle, displayVideoGenre } from "@/lib/videoLocale";
 import { StreamVideo } from "./StreamVideo";
 import { VideoArtwork } from "./VideoArtwork";
+import { AddedDate } from "./AddedDate";
+import { compareNewest, isCatalogueDiscoverable, riskyDiscoveryLabel } from "@/lib/catalogueMetadata";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
@@ -15,8 +17,6 @@ const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").norma
 const isTurkish = (item:Title) => [item.title,...item.genres].some(value => /\b(turk|turkce|turkish)\b/.test(normalizeSearch(value)));
 const isShort = (item:Title) => {const duration=(item.duration||"").trim();const parts=duration.split(":").map(Number);return normalizeSearch(duration)==="kisa video"||item.genres.some(g=>normalizeSearch(g)==="kisa video")||(/^\d{1,2}:\d{2}$/.test(duration)&&parts[0]*60+parts[1]<=180);};
 // Do not promote labels that indicate potentially unauthorized intimate material.
-const riskyDiscoveryLabel = (value:string) => /\b(ifsa|ifsalar|leak|leaked|leaks|gizli cekim|izinsiz|sizdirilmis)\b/.test(normalizeSearch(value));
-const hasRiskyDiscoveryLabel = (item:Title) => [item.title,...item.genres].some(riskyDiscoveryLabel);
 const accent = "#ff496c";
 const isMobileViewport = () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
 const formatTime = (value: number) => {
@@ -49,13 +49,13 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const activeRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const playable = useMemo(() => items.filter(hasPlayableSource), [items]);
+  const playable = useMemo(() => items.filter(item=>hasPlayableSource(item)&&isCatalogueDiscoverable(item)), [items]);
   const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(value=>Boolean(value)&&!riskyDiscoveryLabel(value)))], [playable]);
   const feed = useMemo(() => {
     const q = normalizeSearch(searchQuery.trim());
     const discoveryActive = Boolean(q) || mode !== "all" || category !== ALL;
     const result = playable.filter(item =>
-      (!discoveryActive || (!riskyDiscoveryLabel(q) && !hasRiskyDiscoveryLabel(item))) &&
+      (!discoveryActive || !riskyDiscoveryLabel(q)) &&
       (category === ALL || item.genres.includes(category)) &&
       (mode !== "featured" || item.featured) &&
       (mode !== "turkish" || isTurkish(item)) &&
@@ -63,7 +63,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       (!q || [item.title, ...item.genres, item.description].some(value => normalizeSearch(value || "").includes(q)))
     );
     // The catalogue is received in newest-first order; stable year sorting preserves that order.
-    return mode === "new" ? [...result].sort((a,b) => b.year-a.year) : result;
+    return mode === "new" ? [...result].sort((a,b) => compareNewest(a,b)) : result;
   }, [playable, category, mode, searchQuery]);
 
   useEffect(() => {
@@ -210,18 +210,18 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
             <button type="button" onClick={()=>setSheet(true)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />{category===ALL?"Kategoriler":displayVideoGenre(category)}</button>
           </nav>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
-            {feed.map((item,index) => !hasRiskyDiscoveryLabel(item) ? (
+            {feed.map((item,index) => isCatalogueDiscoverable(item) ? (
               <article key={item.id} className="min-w-0">
                 <button type="button" onClick={()=>openFeed(index)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
                   <VideoArtwork item={item} />
                   <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white"><Play className="h-4 w-4 fill-current" /></span>
                 </button>
                 <button type="button" onClick={()=>openFeed(index)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
-                <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50"><span>{item.rating || "18+"}</span>{item.duration&&item.duration!=="Video"&&<span>{item.duration}</span>}</div>
+                <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50 flex-wrap"><span>{item.rating || "18+"}</span>{item.duration&&item.duration!=="Video"&&<span>{item.duration}</span>}<AddedDate item={item}/></div>
               </article>
             ) : null)}
           </div>
-          {!feed.some(item=>!hasRiskyDiscoveryLabel(item)) && <p className="py-16 text-center text-sm text-white/55">Bu seçimde video bulunmuyor.</p>}
+          {!feed.length && <p className="py-16 text-center text-sm text-white/55">Bu seçimde video bulunmuyor.</p>}
           {canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold disabled:opacity-50">{loadingMore?"Yükleniyor...":"Daha fazla video"}</button>}
         </div>
       ) : <div ref={scrollRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scrollbar-hide">
@@ -280,6 +280,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
                   <div className="mt-1 flex items-center gap-2 text-[10px] text-white/70">
                     <span>{item.rating || "18+"}</span>
+                    <AddedDate item={item}/>
                     {item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) && <span>{displayVideoGenre(item.genres.find(genre => genre && !/^HD$/i.test(genre.trim())) || "")}</span>}
                   </div>
                 </div>

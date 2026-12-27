@@ -8,12 +8,12 @@ import { useApp } from "@/contexts/AppContext";
 import type { Title } from "@/data/content";
 import { useAllTitles } from "@/hooks/useContent";
 import { Button } from "@/components/ui/button";
-import { formatCompactCount, getLikeCount, getViewCount } from "@/lib/engagement";
+import { compareNewest, isCatalogueDiscoverable, riskyDiscoveryLabel } from "@/lib/catalogueMetadata";
 
 const PAGE_SIZE = 24;
 const ALL_GENRES = "Tümü";
 type TypeFilter = "all" | "film" | "dizi";
-type SortMode = "relevance" | "views" | "newest" | "popular";
+type SortMode = "relevance" | "newest";
 
 const TYPE_FILTERS: Array<{ value: TypeFilter; label: string }> = [
   { value: "all", label: "Tümü" },
@@ -23,9 +23,7 @@ const TYPE_FILTERS: Array<{ value: TypeFilter; label: string }> = [
 
 const SORT_OPTIONS: Array<{ value: SortMode; label: string }> = [
   { value: "relevance", label: "Akıllı sıralama" },
-  { value: "views", label: "En çok izlenen" },
   { value: "newest", label: "En yeni" },
-  { value: "popular", label: "En beğenilen" },
 ];
 
 function normalize(value: string) {
@@ -69,7 +67,8 @@ function SearchResultCard({ item }: { item: Title }) {
 }
 
 export default function Search() {
-  const { data: titles = [] } = useAllTitles();
+  const { data: catalogue = [] } = useAllTitles();
+  const titles=useMemo(()=>catalogue.filter(isCatalogueDiscoverable),[catalogue]);
   const [searchParams, setSearchParams] = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(searchParams.get("q") || "");
@@ -115,6 +114,7 @@ export default function Search() {
 
   const list = useMemo(() => {
     const filtered = titles.filter((title) => {
+      if(riskyDiscoveryLabel(query))return false;
       const matchesType = typeFilter === "all" || title.type === typeFilter;
       const matchesGenre = selectedGenre === ALL_GENRES || title.genres.includes(selectedGenre);
       const score = getMatchScore(title, query);
@@ -123,12 +123,10 @@ export default function Search() {
     });
 
     return [...filtered].sort((a, b) => {
-      if (sortMode === "views") return getViewCount(b) - getViewCount(a);
-      if (sortMode === "newest") return b.year - a.year;
-      if (sortMode === "popular") return getLikeCount(b) - getLikeCount(a);
+      if (sortMode === "newest") return compareNewest(a,b);
       return isSearching
-        ? getMatchScore(b, query) - getMatchScore(a, query) || getViewCount(b) - getViewCount(a)
-        : getViewCount(b) - getViewCount(a);
+        ? getMatchScore(b, query) - getMatchScore(a, query) || compareNewest(a,b)
+        : compareNewest(a,b);
     });
   }, [isSearching, query, selectedGenre, sortMode, titles, typeFilter]);
 
@@ -138,7 +136,7 @@ export default function Search() {
     ? `"${q.trim()}" araması`
     : selectedGenre !== ALL_GENRES
       ? selectedGenre
-      : "En Çok İzlenenler";
+      : "Videolar";
   const resultLabel = isSearching ? `${list.length} eşleşme` : `${list.length} video`;
 
   const clearFilters = () => {
@@ -244,7 +242,7 @@ export default function Search() {
             <h1 className="truncate text-xl font-extrabold tracking-tight md:text-2xl">{heading}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
               <span>{resultLabel}</span>
-              {!isSearching && <span className="flex items-center gap-1 text-primary"><Flame className="h-3.5 w-3.5" /> izlenmeye göre</span>}
+              {!isSearching && <span className="flex items-center gap-1 text-primary"><Flame className="h-3.5 w-3.5" /> eklenme sırasına göre</span>}
             </div>
           </div>
           {hasFilters && (

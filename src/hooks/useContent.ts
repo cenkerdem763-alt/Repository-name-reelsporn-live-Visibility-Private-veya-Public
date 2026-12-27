@@ -82,6 +82,8 @@ export function useAllTitles(options: TitleQueryOptions = {}) {
   const includeBroken = options.includeBroken ?? false;
   const apiPages = options.apiPages ?? 1;
   return useQuery({
+    refetchOnWindowFocus: true,
+    refetchInterval: useLiveAdmin ? 30000 : false,
     queryKey: ["titles", apiPages, useLiveAdmin ? "liveadmin" : (useWordPress ? "wordpress" : (useLocalJson ? "json" : "supabase")), includeBroken ? "all" : "playable"],
     queryFn: async (): Promise<Title[]> => {
       if (publicCataloguePaused) return [];
