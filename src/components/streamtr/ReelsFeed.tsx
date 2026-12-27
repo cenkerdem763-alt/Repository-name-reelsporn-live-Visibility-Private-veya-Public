@@ -386,7 +386,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       </div>}
       <header className={`z-30 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] ${view==="grid"?"order-1 shrink-0 border-b border-white/10 bg-[#101014] pb-3":"absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 via-black/80 to-black/20 pb-4"}`}>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
+          <button type="button" onClick={()=>{setView("grid");resetHome();}} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
           <form role="search" onSubmit={event=>{event.preventDefault();setSearchQuery(searchDraft.trim());setCategory(ALL);setMode("all");searchRef.current?.blur();}} className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#17171c]/95 pl-3 pr-1.5 shadow-md">
             <Search aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-white/60"/>
             <input ref={searchRef} type="search" inputMode="search" aria-label="Video veya kategori ara" value={searchDraft} onChange={event=>setSearchDraft(event.target.value)} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} placeholder="Video veya kategori ara" className="min-w-0 flex-1 bg-transparent text-[16px] text-white outline-none placeholder:text-white/45 [&::-webkit-search-cancel-button]:hidden"/>
