@@ -5,6 +5,7 @@ type SeoProps = {
   description: string;
   path?: string;
   image?: string;
+  keywords?: string;
   type?: "website" | "article" | "video.other";
   robots?: string;
   jsonLd?: Record<string, unknown>;
@@ -57,6 +58,7 @@ export function Seo({
   description,
   path = "/",
   image = "/content/hero-1.jpg",
+  keywords,
   type = "website",
   robots = "index,follow",
   jsonLd,
@@ -65,21 +67,26 @@ export function Seo({
     const url = absoluteUrl(path);
     const imageUrl = absoluteUrl(image);
 
+    const keywordText = keywords?.trim();
+
     document.title = title;
     setCanonical(url);
     setMeta("name", "description", description);
+    if (keywordText) setMeta("name", "keywords", keywordText);
     setMeta("name", "robots", robots);
     setMeta("property", "og:title", title);
     setMeta("property", "og:description", description);
     setMeta("property", "og:type", type);
     setMeta("property", "og:url", url);
     setMeta("property", "og:image", imageUrl);
+    setMeta("property", "og:site_name", "ReelsPorn");
+    setMeta("property", "og:locale", "tr_TR");
     setMeta("name", "twitter:card", "summary_large_image");
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
     setMeta("name", "twitter:image", imageUrl);
     setJsonLd(jsonLd);
-  }, [description, image, jsonLd, path, robots, title, type]);
+  }, [description, image, jsonLd, keywords, path, robots, title, type]);
 
   return null;
 }

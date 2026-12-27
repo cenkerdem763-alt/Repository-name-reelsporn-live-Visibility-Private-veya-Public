@@ -120,8 +120,8 @@ export default function Player() {
   const sourceFailed = sourceStatus === "error";
 
   const related = useMemo(() => {
-    if (!item || item.rightsReviewApproved !== true) return [];
-    return titles.filter(title => title.id !== item.id && title.rightsReviewApproved === true && isCatalogueDiscoverable(title)).slice(0, 8);
+    if (!item) return [];
+    return titles.filter(title => title.id !== item.id && isCatalogueDiscoverable(title)).slice(0, 8);
   }, [item, titles]);
 
   useEffect(() => {

@@ -21,7 +21,6 @@ export type Title = {
   previewStart?: number;
   featured?: boolean;
   publicationStatus?: "published" | "unpublished" | "draft";
-  rightsReviewApproved?: boolean;
   playbackStatus?: "unchecked" | "healthy" | "warning" | "broken";
   playbackCheckedAt?: string | null;
   playbackError?: string | null;
