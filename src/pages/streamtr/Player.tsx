@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
-  ArrowLeft, Maximize, Minimize, Pause, Play, SkipBack, SkipForward,
+  Maximize, Minimize, Pause, Play, SkipBack, SkipForward,
   Volume2, VolumeX,
 } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
@@ -90,7 +90,6 @@ export default function Player() {
   const { id = "" } = useParams();
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
-  const nav = useNavigate();
   const { updateProgress } = useApp();
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -216,12 +215,8 @@ export default function Player() {
   const embedSrc = getEmbedPlaybackSource(item);
 
   return (
-    <main className="min-h-[100dvh] bg-background px-3 pb-12 pt-[max(1rem,env(safe-area-inset-top))] text-foreground sm:px-6">
+    <div className="min-h-[100dvh] bg-background px-3 pb-12 pt-[calc(4.75rem+env(safe-area-inset-top))] text-foreground sm:px-6">
       <div className="mx-auto max-w-[1140px]">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <button type="button" onClick={() => nav(-1)} aria-label="Geri dön" className="flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-card px-3 text-sm font-semibold"><ArrowLeft className="h-5 w-5" />Geri</button>
-          <Link to="/" className="text-sm font-semibold text-[#c2adee]">Ana sayfa</Link>
-        </div>
     <div
       ref={wrapRef}
       className="watch-player relative isolate grid h-[min(58dvh,34rem)] min-h-[230px] w-full select-none place-items-center overflow-hidden rounded-xl border border-white/10 bg-black text-white sm:aspect-video sm:h-auto sm:max-h-[72dvh]"
@@ -242,10 +237,7 @@ export default function Player() {
             )}
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/90 via-black/50 to-transparent px-3 pb-9 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
-            <div className="flex items-center justify-between gap-3">
-              <button type="button" onClick={() => nav(-1)} className="pointer-events-auto flex max-w-[65%] items-center gap-2 rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-left text-sm font-bold backdrop-blur-xl transition hover:bg-black/90" aria-label="Geri dön">
-                <ArrowLeft className="h-5 w-5 shrink-0" /><span className="truncate">Geri dön</span>
-              </button>
+            <div className="flex items-center justify-end gap-3">
               <ReportVideoLink videoId={item.id} compact className="pointer-events-auto bg-black/70"/>
               <Link to={`/icerik/${item.id}`} className="pointer-events-auto rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-xs font-bold backdrop-blur-xl transition hover:bg-black/90">Video detayları</Link>
             </div>
@@ -269,10 +261,6 @@ export default function Player() {
         <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
 
         <div className="pointer-events-auto absolute left-3 right-3 top-3 z-50 flex items-start justify-end gap-3 md:left-6 md:right-6">
-          {fs && <button onClick={() => nav(-1)} className="mr-auto flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
-            <ArrowLeft className="h-5 w-5 shrink-0" />
-            <span className="text-sm font-semibold">Geri</span>
-          </button>}
           <ReportVideoLink videoId={item.id} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
         </div>
 
@@ -368,17 +356,18 @@ export default function Player() {
         </div>
       </div>}
     </div>
-    <section className="mt-4">
-      <h1 className="text-lg font-semibold leading-snug sm:text-2xl">{item.title}</h1>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-sm">
-        <span>{item.rating || "18+"}</span>
+    <section className="mt-4 rounded-xl border border-white/10 bg-card p-4 sm:p-5" aria-label="Video bilgileri">
+      <h1 className="text-base font-semibold leading-snug sm:text-xl">{item.title}</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground sm:text-sm">
+        <span className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-foreground">{item.rating || "18+"}</span>
         <AddedDate item={item} label/>
-        <ReportVideoLink videoId={item.id} className="ml-auto border border-white/10 bg-card text-[#c2adee]" />
+        {Number.isFinite(duration) && duration > 0 && <span className="tabular-nums">Süre: {fmt(duration)}</span>}
+        <ReportVideoLink videoId={item.id} className="ml-auto border border-white/10 bg-background text-[#c2adee]" />
       </div>
     </section>
     <ReviewedVideoList items={related} />
     </div>
-    </main>
+    </div>
   );
 }
 

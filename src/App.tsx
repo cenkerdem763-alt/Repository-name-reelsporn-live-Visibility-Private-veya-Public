@@ -29,9 +29,9 @@ const App = () => (
             <Route path="/giris" element={<Navigate to="/" replace />} />
             <Route path="/eposta-kontrol" element={<Navigate to="/" replace />} />
             <Route path="/profiller" element={<Navigate to="/" replace />} />
-            <Route path="/izle/:id" element={<Player />} />
             <Route path="/player-test" element={<PlayerTest />} />
             <Route element={<AppShell />}>
+              <Route path="/izle/:id" element={<Player />} />
               <Route path="/" element={<Home />} />
               <Route path="/icerik/:id" element={<Detail />} />
               <Route path="/ara" element={<Search />} />
