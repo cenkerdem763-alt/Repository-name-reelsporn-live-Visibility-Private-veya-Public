@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { Play } from "lucide-react";
 import { Seo } from "@/components/streamtr/Seo";
 import { VideoHoverPreview } from "@/components/streamtr/VideoHoverPreview";
 import { useTitle, useAllTitles } from "@/hooks/useContent";
@@ -52,6 +53,7 @@ function RelatedCard({ item }: { item: Title }) {
 
 export default function Detail() {
   const { id = "" } = useParams();
+  const [embedPlayId, setEmbedPlayId] = useState<string | null>(null);
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
 
@@ -89,7 +91,7 @@ export default function Detail() {
         <section className="min-w-0">
           <div className="overflow-hidden rounded-lg border border-white/10 bg-black shadow-[0_18px_48px_rgba(0,0,0,0.26)]">
             <div className="relative aspect-video bg-black">
-              {videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : embedSrc ? <iframe src={embedSrc} title={`${item.title} video oynatıcı`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" className="h-full w-full border-0" /> : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
+              {videoSrc ? <video src={videoSrc} poster={cover} controls playsInline className="h-full w-full bg-black" /> : embedSrc ? (embedPlayId === item.id ? <iframe src={embedSrc} title={`${item.title} video oynatıcı`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation" className="h-full w-full border-0" /> : <button type="button" aria-label="Oynat" onClick={() => setEmbedPlayId(item.id)} className="relative grid h-full w-full place-items-center bg-black"><img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" /><span className="relative grid h-14 w-14 place-items-center rounded-full bg-black/65 text-white ring-1 ring-white/25"><Play className="h-6 w-6 fill-current" /></span></button>) : <div className="grid h-full place-items-center text-sm text-white/60">Yayın kaynağı henüz eklenmedi.</div>}
             </div>
           </div>
 

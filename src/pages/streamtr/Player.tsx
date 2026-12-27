@@ -115,7 +115,8 @@ export default function Player() {
   const { updateProgress } = useApp();
   const videoRef = useRef<HTMLVideoElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [embedPlayId, setEmbedPlayId] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [time, setTime] = useState(0);
@@ -163,12 +164,13 @@ export default function Player() {
       v.removeEventListener("pause", onPause);
       v.removeEventListener("volumechange", onVolume);
     };
-  }, [id, updateProgress]);
+  }, [id, item?.id, updateProgress]);
 
   useEffect(() => {
     const video=videoRef.current;
     if(!video||!item||getEmbedPlaybackSource(item))return;
     setSourceFailed(false);
+    setPlaying(false);
     return attachPlayback(video,getDirectPlaybackSource(item),()=>setSourceFailed(true));
   },[item?.id,item?.videoUrl,item?.trailerUrl,retry]);
 
@@ -216,7 +218,7 @@ export default function Player() {
 
   const togglePlay = () => {
     const v = videoRef.current; if (!v) return;
-    if (v.paused) { v.play().catch(() => undefined); setPlaying(true); } else { v.pause(); setPlaying(false); }
+    if (v.paused) { void v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); } else { v.pause(); setPlaying(false); }
   };
   const toggleMute = () => { const v = videoRef.current; if (!v) return; v.muted = !v.muted; setMuted(v.muted); };
   const changeVolume = (nextVolume: number) => {
@@ -250,7 +252,14 @@ export default function Player() {
       {embedSrc && (
         <>
           <div className="absolute inset-0 flex items-center justify-center bg-[#050507]">
+            {embedPlayId === item.id ? (
             <iframe src={embedSrc} title={`${item.title} video oynatıcı`} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen sandbox="allow-scripts allow-same-origin allow-presentation" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0" />
+            ) : (
+              <button type="button" aria-label="Oynat" onClick={() => setEmbedPlayId(item.id)} className="relative grid h-full w-full place-items-center bg-black">
+                <img src={cover} alt="" className="absolute inset-0 h-full w-full object-contain" />
+                <span className="relative grid h-16 w-16 place-items-center rounded-full bg-black/70 text-white ring-1 ring-white/30"><Play className="h-7 w-7 fill-current" /></span>
+              </button>
+            )}
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/90 via-black/50 to-transparent px-3 pb-9 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
             <div className="flex items-center justify-between gap-3">
@@ -264,7 +273,6 @@ export default function Player() {
       )}
       <video
         ref={videoRef}
-        autoPlay
         playsInline
         preload="metadata"
         onError={() => setSourceFailed(true)}
@@ -279,7 +287,8 @@ export default function Player() {
         <button type="button" onClick={()=>setRetry(n=>n+1)} className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-semibold">Yeniden dene</button></div>
       </div>}
 
-      {!embedSrc && <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${showControls ? "opacity-100" : "opacity-0"}`}>
+      {!embedSrc && !sourceFailed && !playing && <button type="button" aria-label="Oynat" onClick={togglePlay} className="absolute left-1/2 top-1/2 z-10 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/25 bg-black/65 text-white md:hidden"><Play className="h-6 w-6 fill-current" /></button>}
+      {!embedSrc && <div className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${showControls || !playing ? "opacity-100" : "opacity-0"}`}>
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/88 via-black/42 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/92 via-black/54 to-transparent" />
 

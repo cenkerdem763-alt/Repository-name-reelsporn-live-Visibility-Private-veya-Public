@@ -35,7 +35,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const searchRef = useRef<HTMLInputElement>(null);
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [paused, setPaused] = useState(false);
+  const [playIntentId, setPlayIntentId] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
@@ -113,7 +113,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   useEffect(() => {
     activeRef.current = 0;
     setActive(0);
-    setPaused(false);
+    setPlayIntentId(null);
     scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
   }, [category, mode, searchQuery]);
 
@@ -135,7 +135,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       if (Number.isFinite(next) && next !== activeRef.current) {
         activeRef.current = next;
         setActive(next);
-        setPaused(false);
+        setPlayIntentId(null);
       }
     }, { root, threshold: [0.65, 0.9] });
     cardsRef.current.slice(0, feed.length).forEach(card => card && observer.observe(card));
@@ -146,7 +146,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     if (active >= feed.length && active !== 0) {
       activeRef.current = 0;
       setActive(0);
-      setPaused(false);
+      setPlayIntentId(null);
       scrollRef.current?.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [active, feed.length]);
@@ -203,12 +203,13 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
 
   function togglePlay() {
     const video = videoRef.current;
-    if (!video) return;
+    const id = feed[activeRef.current]?.id;
+    if (!video || !id) return;
     if (video.paused) {
-      setPaused(false);
-      void video.play().catch(() => setPaused(true));
+      setPlayIntentId(id);
+      void video.play().catch(() => setPlayIntentId(previous => previous === id ? null : previous));
     } else {
-      setPaused(true);
+      setPlayIntentId(null);
       video.pause();
     }
   }
@@ -247,8 +248,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     setFeedOrder({key: filterKey, ids: ordered.map(item => item.id)});
     activeRef.current = next;
     setActive(next);
-    // A direct card selection opens paused; the explicit Akış mode keeps its behavior.
-    setPaused(typeof index === "number");
+    // Playback requires an explicit play action for the selected item.
+    setPlayIntentId(null);
     setView("feed");
     searchRef.current?.blur();
   }
@@ -327,7 +328,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                 </div>
               ) : !isEmbed && !unavailable && Math.abs(index - active) <= 1 ? (
                 <StreamVideo src={src} poster={cover} active={selected && !sheet && !searchFocused && visible} muted={muted}
-                  paused={paused} onError={() => setErrors(previous => ({ ...previous, [item.id]: true }))}
+                  paused={playIntentId !== item.id} onError={() => setErrors(previous => ({ ...previous, [item.id]: true }))}
                   className="absolute inset-0 h-full w-full object-contain" />
               ) : !unavailable ? (
                 <img src={cover} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
