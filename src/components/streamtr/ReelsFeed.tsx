@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, Compass, Grid2X2, House, Maximize, Pause, Play, Search, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { ChevronDown, ChevronUp, Grid2X2, House, Maximize, Pause, Play, Search, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { Title } from "@/data/content";
 import { getDirectPlaybackSource, getEmbedPlaybackSource, hasPlayableSource } from "@/lib/playbackSource";
@@ -17,7 +17,6 @@ const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").norma
 const isTurkish = (item:Title) => [item.title,...item.genres].some(value => /\b(turk|turkce|turkish)\b/.test(normalizeSearch(value)));
 const isShort = (item:Title) => {const duration=(item.duration||"").trim();const parts=duration.split(":").map(Number);return normalizeSearch(duration)==="kisa video"||item.genres.some(g=>normalizeSearch(g)==="kisa video")||(/^\d{1,2}:\d{2}$/.test(duration)&&parts[0]*60+parts[1]<=180);};
 // Do not promote labels that indicate potentially unauthorized intimate material.
-const accent = "#ff496c";
 const isMobileViewport = () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
 const formatTime = (value: number) => {
   const seconds = Math.max(0, Math.floor(Number.isFinite(value) ? value : 0));
@@ -30,7 +29,6 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [view, setView] = useState<"grid" | "feed">("grid");
   const [category, setCategory] = useState(ALL);
   const [mode, setMode] = useState<FeedMode>("all");
-  const [filtersOpen, setFiltersOpen] = useState(true);
   const [searchDraft, setSearchDraft] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -42,6 +40,9 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [playing, setPlaying] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const controlsTimer = useRef<number | null>(null);
+  const filterActive = mode !== "all" || category !== ALL;
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -141,6 +142,30 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     };
   }, [active, currentId, currentError, mobile, view]);
 
+  function revealControls() {
+    setControlsVisible(true);
+    if (controlsTimer.current !== null) window.clearTimeout(controlsTimer.current);
+    controlsTimer.current = window.setTimeout(() => setControlsVisible(false), 3200);
+  }
+
+  useEffect(() => {
+    if (controlsTimer.current !== null) window.clearTimeout(controlsTimer.current);
+    setControlsVisible(true);
+    if (mobile && view === "feed" && playing) {
+      controlsTimer.current = window.setTimeout(() => setControlsVisible(false), 3200);
+    }
+    return () => {
+      if (controlsTimer.current !== null) window.clearTimeout(controlsTimer.current);
+    };
+  }, [active, mobile, playing, view]);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setSheet(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [sheet]);
+
   function go(index: number) {
     if (index < 0 || index >= feed.length) return;
     cardsRef.current[index]?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -204,7 +229,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   return (
     <section aria-label={view === "grid" ? "Video kataloğu" : "Dikey video akışı"} className="relative isolate flex h-[100dvh] flex-col overflow-hidden bg-[#101014] text-white md:hidden">
       {view === "grid" ? (
-        <div className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] scrollbar-hide">
+        <div className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] scrollbar-hide">
           <nav aria-label="Hızlı filtreler" className="sticky top-0 z-10 -mx-3 flex items-center gap-1.5 overflow-x-auto bg-[#101014] px-3 py-2.5 scrollbar-hide">
             {quickModes.map(({id,label}) => <button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
             <button type="button" onClick={()=>setSheet(true)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 text-xs font-semibold"><SlidersHorizontal className="h-3.5 w-3.5" />{category===ALL?"Kategoriler":displayVideoGenre(category)}</button>
@@ -265,8 +290,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                 </div>
               )}
               {!isEmbed && !unavailable && (
-                <button type="button" aria-label={playing && selected ? "Duraklat" : "Oynat"}
-                  className="absolute inset-0 z-10 touch-pan-y" onClick={() => selected && togglePlay()} />
+                <button type="button" aria-label={playing && selected ? (controlsVisible ? "Duraklat" : "Oynatma kontrollerini göster") : "Oynat"}
+                  className="absolute inset-0 z-10 touch-pan-y" onClick={() => { if (!selected) return; if (playing && !controlsVisible) revealControls(); else { revealControls(); togglePlay(); } }} />
               )}
               <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.38),transparent_20%,transparent_65%,rgba(0,0,0,.64)_100%)]" />
               {selected && !isEmbed && !unavailable && !playing && (
@@ -274,7 +299,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   <Play className="h-5 w-5 fill-white" />
                 </div>
               )}
-              <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 px-4 pb-2 pt-3">
+              <div className="absolute inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-20 px-3.5 pb-2 pt-3">
                 {index === feed.length - 1 && canLoadMore && onLoadMore && <div className="mb-2 flex justify-center"><button type="button" onClick={onLoadMore} disabled={loadingMore} className="rounded-lg border border-white/15 bg-black/55 px-4 py-2 text-xs font-semibold disabled:opacity-50">{loadingMore ? "Yükleniyor..." : "Daha fazla video"}</button></div>}
                 <div className="pointer-events-none mb-2">
                   <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight">{displayVideoTitle(item)}</h2>
@@ -285,19 +310,21 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                   </div>
                 </div>
                 {!isEmbed && !unavailable ? (
-                  <div className="flex items-center gap-2">
-                    <button type="button" disabled={!selected} onClick={togglePlay} aria-label={selected && playing ? "Duraklat" : "Oynat"} className="grid h-10 w-9 shrink-0 place-items-center rounded-lg active:bg-white/10">
-                      {selected && playing ? <Pause className="h-[17px] w-[17px]" /> : <Play className="h-[17px] w-[17px]" />}
-                    </button>
+                  <div onPointerDown={revealControls} onFocusCapture={revealControls}>
+                    <div className={`flex items-center gap-1 transition-opacity duration-200 focus-within:opacity-100 focus-within:pointer-events-auto ${!selected || !playing || controlsVisible ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+                      <button type="button" disabled={!selected} onClick={()=>{revealControls();togglePlay();}} aria-label={selected && playing ? "Duraklat" : "Oynat"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10">
+                        {selected && playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      </button>
+                      <span className="min-w-0 flex-1 text-[10px] font-medium tabular-nums tracking-wide text-white/70">{selected ? formatTime(time) : "0:00"}{selected && duration > 0 ? " / " + formatTime(duration) : ""}</span>
+                      <button type="button" onClick={()=>{revealControls();toggleMute();}} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10">
+                        {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </button>
+                      <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-9 w-9 shrink-0 place-items-center rounded-full active:bg-white/10"><Maximize className="h-4 w-4" /></button>
+                    </div>
                     <input type="range" min={0} max={selected ? duration || 1 : 1} step={0.1}
                       value={selected && duration ? Math.min(time, duration) : 0} disabled={!selected || !duration}
-                      onChange={event => seek(Number(event.currentTarget.value))} aria-label="Video konumu"
-                      className="h-6 min-w-0 flex-1 cursor-pointer" style={{ accentColor: accent }} />
-                    <span className="shrink-0 text-[10px] tabular-nums text-white/80">{selected ? formatTime(time) : "0:00"}{selected && duration > 0 ? " / " + formatTime(duration) : ""}</span>
-                    <button type="button" onClick={toggleMute} aria-label={muted ? "Sesi aç" : "Sesi kapat"} className="grid h-10 w-9 shrink-0 place-items-center rounded-lg active:bg-white/10">
-                      {muted ? <VolumeX className="h-[18px] w-[18px]" /> : <Volume2 className="h-[18px] w-[18px]" />}
-                    </button>
-                    <button type="button" disabled={!selected} onClick={()=>void expand(item)} aria-label="Tam ekran" className="grid h-10 w-9 shrink-0 place-items-center rounded-lg active:bg-white/10"><Maximize className="h-[18px] w-[18px]" /></button>
+                      onChange={event => {revealControls();seek(Number(event.currentTarget.value));}} aria-label="Video konumu"
+                      className="reels-seek block h-7 w-full cursor-pointer" style={{"--seek-progress": `${selected && duration > 0 ? Math.max(0, Math.min(100, time / duration * 100)) : 0}%`} as CSSProperties} />
                   </div>
                 ) : (
                   <div className="flex justify-end gap-1">
@@ -312,9 +339,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
         })}
       </div>}
       <header className={`z-30 px-3 pt-[calc(0.65rem+env(safe-area-inset-top))] ${view==="grid"?"order-1 shrink-0 border-b border-white/10 bg-[#101014] pb-3":"absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 via-black/80 to-black/20 pb-4"}`}>
-        <div className="mb-2 flex items-center justify-center gap-1 rounded-xl bg-[#17171c] p-1">
+        <div className="mb-2 flex items-center gap-2"><div className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-[#17171c] p-1">
           <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");searchRef.current?.blur();}} className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-xs font-bold ${view==="grid"?"bg-[#ff496c] text-[#101014]":"text-white/65"}`}><Grid2X2 className="h-4 w-4"/> Videolar</button>
           <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-xs font-bold ${view==="feed"?"bg-[#ff496c] text-[#101014]":"text-white/65"}`}><Play className="h-4 w-4"/> Akış</button>
+          </div>
+          {view==="feed"&&<button type="button" aria-label="Filtreler" aria-expanded={sheet} aria-haspopup="dialog" onClick={()=>{searchRef.current?.blur();setSheet(true);}} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition ${filterActive?"border-[#ff496c]/60 bg-[#ff496c]/15 text-[#ff879e]":"border-white/15 bg-[#17171c]/95 text-white/80"}`}><SlidersHorizontal className="h-[18px] w-[18px]"/>{filterActive&&<span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#ff496c]"/>}</button>}
         </div>
         <div className="flex items-center gap-2">
           <button type="button" onClick={resetHome} aria-label="Ana sayfa" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#ff496c] text-[#101014] shadow-lg"><House className="h-[20px] w-[20px]"/></button>
@@ -327,27 +356,20 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
         </div>
         {searchQuery&&<div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-black/50 px-2.5 py-1.5 text-xs text-white/85"><span className="truncate">{feed.length} sonuç · {searchQuery}</span><button type="button" onClick={()=>{setSearchDraft("");setSearchQuery("");}} className="shrink-0 text-[#ff9bb1]">Temizle</button></div>}
       </header>
-      {view === "feed" && <aside aria-label="Hızlı filtreler" className="pointer-events-none absolute right-2 top-[calc(9rem+env(safe-area-inset-top))] bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-30 flex items-center">
-        <div className="pointer-events-auto flex max-h-full w-[100px] flex-col gap-1 overflow-y-auto rounded-xl border border-white/15 bg-black/65 p-1.5 shadow-lg backdrop-blur-md scrollbar-hide">
-          <button type="button" aria-expanded={filtersOpen} aria-label={filtersOpen?"Filtreleri gizle":"Filtreleri göster"} onClick={()=>setFiltersOpen(open=>!open)} className="flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white/10 px-1 text-[11px] font-bold text-white"><SlidersHorizontal className="h-3.5 w-3.5 shrink-0"/> Filtreler</button>
-          {filtersOpen&&<div className="grid gap-1">
-            {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`min-h-9 truncate rounded-lg border px-1 py-2 text-[10px] font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/90"}`}>{label}</button>)}
-            <button type="button" onClick={()=>{setSheet(true);searchRef.current?.blur();}} className={`flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg border px-1 py-2 text-[10px] font-semibold ${category!==ALL?"border-[#ff496c] bg-[#ff496c] text-[#101014]":"border-white/10 bg-white/5 text-white/90"}`}><Compass className="h-3 w-3 shrink-0"/><span className="truncate">{category===ALL?"Kategoriler":displayVideoGenre(category)}</span></button>
-          </div>}
-        </div>
-      </aside>}
-      <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-around border-t border-white/10 bg-[#101014]/95 px-2 pt-2 backdrop-blur-lg">
-        <button onClick={()=>{setView("grid");resetHome();}} className={`grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium ${view==="grid"?"text-[#ff6e87]":"text-white/65"}`}><Grid2X2 className="h-[21px] w-[21px]" />Videolar</button>
-        <button onClick={()=>openFeed()} className={`grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium ${view==="feed"?"text-[#ff6e87]":"text-white/65"}`}><Play className="h-[21px] w-[21px]" />Akış</button>
-        <button onClick={() => setSheet(true)} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Compass className="h-[21px] w-[21px]" />Keşfet</button>
-        <button onClick={() => searchRef.current?.focus()} className="grid min-w-16 justify-items-center gap-1 px-2 py-1 text-[10px] font-medium text-white/65"><Search className="h-[21px] w-[21px]" />Ara</button>
+      <nav aria-label="Mobil menü" className="absolute inset-x-0 bottom-0 z-30 flex h-[calc(3.25rem+env(safe-area-inset-bottom))] items-start justify-center border-t border-white/10 bg-[#101014]/95 px-4 pt-1 backdrop-blur-lg">
+        <button type="button" aria-pressed={view==="grid"} onClick={()=>{setView("grid");resetHome();}} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="grid"?"text-[#ff7790]":"text-white/60"}`}><Grid2X2 className="h-[18px] w-[18px]" />Videolar</button>
+        <button type="button" aria-pressed={view==="feed"} onClick={()=>openFeed()} className={`flex h-10 w-1/2 max-w-40 items-center justify-center gap-2 rounded-lg text-xs font-semibold ${view==="feed"?"text-[#ff7790]":"text-white/60"}`}><Play className="h-[18px] w-[18px]" />Akış</button>
       </nav>
       {sheet && (
         <div className="absolute inset-0 z-40 bg-black/65 backdrop-blur-sm" onClick={() => setSheet(false)}>
-          <section role="dialog" aria-modal="true" aria-label="Kategoriler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#19191e] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
-            <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Kategoriler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
+          <section role="dialog" aria-modal="true" aria-label="Filtreler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#19191e] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
+            <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Filtreler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
+            <div className="mb-5 flex flex-wrap gap-2">
+              {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");setSheet(false);}} className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition ${mode===id&&category===ALL?"border-[#ff496c] bg-[#ff496c]/15 text-[#ff91a5]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
+            </div>
+            {groups.length>1&&<h3 className="mb-2 text-xs font-semibold text-white/50">Kategoriler</h3>}
             <div className="grid grid-cols-2 gap-2">
-              {groups.map(group => <button type="button" key={group} aria-pressed={group === category} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{displayVideoGenre(group)}</button>)}
+              {groups.filter(group=>group!==ALL).map(group => <button type="button" key={group} aria-pressed={group === category && mode === "all"} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category && mode === "all" ? "border-[#ff496c]/50 bg-[#ff496c]/15 text-[#ff889f]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff496c]" />{displayVideoGenre(group)}</button>)}
             </div>
           </section>
         </div>
@@ -355,3 +377,4 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     </section>
   );
 }
+

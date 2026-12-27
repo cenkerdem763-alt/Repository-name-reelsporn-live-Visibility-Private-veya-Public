@@ -84,3 +84,44 @@
   0%, 9.999% { opacity: 1; }
   10%, 100% { opacity: 0; }
 }
+
+
+/* Video seek control: thin visual track, generous native touch/keyboard target. */
+.reels-seek {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+  outline: none;
+}
+.reels-seek::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #ff496c 0%, #ff496c var(--seek-progress, 0%), rgba(255,255,255,.25) var(--seek-progress, 0%), rgba(255,255,255,.25) 100%);
+}
+.reels-seek::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #ff496c 0%, #ff496c var(--seek-progress, 0%), rgba(255,255,255,.25) var(--seek-progress, 0%), rgba(255,255,255,.25) 100%);
+}
+.reels-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -2px;
+  border: 0;
+  border-radius: 50%;
+  background: #ff496c;
+}
+.reels-seek::-moz-range-thumb {
+  width: 7px;
+  height: 7px;
+  border: 0;
+  border-radius: 50%;
+  background: #ff496c;
+}
+.reels-seek:focus-visible {
+  outline: 2px solid rgba(255,255,255,.65);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
