@@ -71,17 +71,24 @@ function GenrePills({ genres }: { genres: string[] }) {
 
 function ReviewedVideoList({ items }: { items: Title[] }) {
   return (
-    <section aria-label="Diğer videolar" className="mt-8 border-t border-white/10 pt-5">
-      <h2 className="text-lg font-semibold">Diğer videolar</h2>
-      {items.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <section aria-labelledby="other-videos-heading" className="mt-7 border-t border-white/10 pt-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="other-videos-heading" className="text-lg font-semibold tracking-tight sm:text-xl">Diğer videolar</h2>
+        {items.length > 0 && <span className="text-xs tabular-nums text-muted-foreground">{items.length} kayıt</span>}
+      </div>
+      {items.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
         {items.map(related => (
-          <Link key={related.id} to={`/izle/${encodeURIComponent(related.id)}`} className="group min-w-0 rounded-xl border border-white/10 bg-card p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
-            <div className="grid aspect-video place-items-center rounded-lg bg-[#211a30] text-[#c2adee]"><Play className="h-7 w-7" aria-hidden="true" /></div>
-            <h3 className="mt-2 line-clamp-2 text-sm font-semibold">{related.title}</h3>
-            <p className="mt-1 text-xs text-muted-foreground"><AddedDate item={related}/></p>
+          <Link key={related.id} to={`/izle/${encodeURIComponent(related.id)}`} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-card transition-colors hover:border-[#a387dc]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
+            <div className="relative grid aspect-video place-items-center bg-gradient-to-br from-[#241b35] to-[#100d18] text-[#c2adee]">
+              <span className="grid h-10 w-10 place-items-center rounded-full border border-[#a387dc]/25 bg-black/25"><Play className="h-5 w-5" aria-hidden="true" /></span>
+            </div>
+            <div className="p-3">
+              <h3 className="line-clamp-2 text-sm font-semibold leading-snug">{related.title}</h3>
+              <p className="mt-1.5 text-[11px] text-muted-foreground"><AddedDate item={related}/></p>
+            </div>
           </Link>
         ))}
-      </div> : <p className="mt-3 text-sm text-muted-foreground">Son yayın ve rıza kontrolü tamamlanan diğer kayıtlar burada gösterilir.</p>}
+      </div> : <p className="mt-3 rounded-xl border border-white/10 bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground">Son yayın ve rıza kontrolü tamamlanan diğer kayıtlar burada gösterilir.</p>}
     </section>
   );
 }
@@ -356,13 +363,15 @@ export default function Player() {
         </div>
       </div>}
     </div>
-    <section className="mt-4 rounded-xl border border-white/10 bg-card p-4 sm:p-5" aria-label="Video bilgileri">
-      <h1 className="text-base font-semibold leading-snug sm:text-xl">{item.title}</h1>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground sm:text-sm">
-        <span className="rounded-md border border-white/15 px-2 py-1 text-xs font-medium text-foreground">{item.rating || "18+"}</span>
+    <section className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-[#191422] to-[#110e19] px-4 py-4 sm:px-5" aria-label="Video bilgileri">
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="min-w-0 flex-1 break-words text-lg font-semibold leading-snug tracking-tight sm:text-2xl">{item.title}</h1>
+        <ReportVideoLink videoId={item.id} className="border border-white/10 bg-[#0a080f]/70 text-[#c2adee]" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-3 text-xs text-muted-foreground sm:text-sm">
+        <span className="rounded-md border border-white/15 bg-white/[.035] px-2 py-1 font-medium text-foreground">{item.rating || "18+"}</span>
         <AddedDate item={item} label/>
         {Number.isFinite(duration) && duration > 0 && <span className="tabular-nums">Süre: {fmt(duration)}</span>}
-        <ReportVideoLink videoId={item.id} className="ml-auto border border-white/10 bg-background text-[#c2adee]" />
       </div>
     </section>
     <ReviewedVideoList items={related} />
