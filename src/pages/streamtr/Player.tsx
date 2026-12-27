@@ -69,42 +69,20 @@ function GenrePills({ genres }: { genres: string[] }) {
   );
 }
 
-function RelatedRail({ items }: { items: Title[] }) {
-  if (!items.length) return null;
-
+function ReviewedVideoList({ items }: { items: Title[] }) {
   return (
-    <aside className="hidden min-w-0 xl:block">
-      <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-1">
-        <h2 className="mb-4 text-base font-extrabold text-white">Sıradaki videolar</h2>
-        <div className="space-y-3">
-          {items.slice(0, 8).map((related) => {
-            const image = related.backdrop || related.poster || "/placeholder.svg";
-
-            return (
-              <Link
-                key={related.id}
-                to={`/izle/${related.id}`}
-                className="group grid grid-cols-[7.5rem_1fr] gap-3 rounded-md border border-white/10 bg-white/[0.045] p-2 transition hover:border-primary/35 hover:bg-white/[0.075]"
-              >
-                <div className="relative aspect-video overflow-hidden rounded-sm bg-secondary">
-                  <img src={image} alt="" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
-                  <div className="absolute bottom-1 right-1 rounded-sm bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    {related.duration || "Video"}
-                  </div>
-                </div>
-                <div className="min-w-0">
-                  <div className="line-clamp-2 text-sm font-semibold leading-5 text-white/92 group-hover:text-primary">{related.title}</div>
-                  <div className="mt-1 flex items-center gap-1 text-xs text-white/54">
-                    <AddedDate item={related}/>
-                  </div>
-                  <div className="mt-1 truncate text-xs text-white/46">{related.genres.slice(0, 2).join(" / ") || "Video"}</div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </aside>
+    <section aria-label="Diğer videolar" className="mt-8 border-t border-white/10 pt-5">
+      <h2 className="text-lg font-semibold">Diğer videolar</h2>
+      {items.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {items.map(related => (
+          <Link key={related.id} to={`/izle/${encodeURIComponent(related.id)}`} className="group min-w-0 rounded-xl border border-white/10 bg-card p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
+            <div className="grid aspect-video place-items-center rounded-lg bg-[#211a30] text-[#c2adee]"><Play className="h-7 w-7" aria-hidden="true" /></div>
+            <h3 className="mt-2 line-clamp-2 text-sm font-semibold">{related.title}</h3>
+            <p className="mt-1 text-xs text-muted-foreground"><AddedDate item={related}/></p>
+          </Link>
+        ))}
+      </div> : <p className="mt-3 text-sm text-muted-foreground">Son yayın ve rıza kontrolü tamamlanan diğer kayıtlar burada gösterilir.</p>}
+    </section>
   );
 }
 
@@ -125,7 +103,7 @@ export default function Player() {
   const [showControls, setShowControls] = useState(true);
   const [controlsStartedId, setControlsStartedId] = useState<string | null>(null);
   const hasStartedControls = controlsStartedId === id;
-  useEffect(() => { setControlsStartedId(null); }, [id]);
+  useEffect(() => { setControlsStartedId(null); window.scrollTo({top: 0, behavior: "auto"}); }, [id]);
   const [fs, setFs] = useState(false);
   const [retry, setRetry] = useState(0);
   const [rate, setRate] = useState(1);
@@ -136,13 +114,8 @@ export default function Player() {
   const sourceFailed = sourceStatus === "error";
 
   const related = useMemo(() => {
-    if (!item) return [];
-    const primaryGenre = item.genres[0];
-    const byGenre = primaryGenre
-      ? titles.filter((title) => isCatalogueDiscoverable(title) && title.id !== item.id && title.genres.includes(primaryGenre))
-      : [];
-    const fallback = titles.filter((title) => isCatalogueDiscoverable(title) && title.id !== item.id && !byGenre.some((relatedTitle) => relatedTitle.id === title.id));
-    return [...byGenre, ...fallback].slice(0, 8);
+    if (!item || item.rightsReviewApproved !== true) return [];
+    return titles.filter(title => title.id !== item.id && title.rightsReviewApproved === true && isCatalogueDiscoverable(title)).slice(0, 8);
   }, [item, titles]);
 
   useEffect(() => {
@@ -243,9 +216,15 @@ export default function Player() {
   const embedSrc = getEmbedPlaybackSource(item);
 
   return (
+    <main className="min-h-[100dvh] bg-background px-3 pb-12 pt-[max(1rem,env(safe-area-inset-top))] text-foreground sm:px-6">
+      <div className="mx-auto max-w-[1140px]">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => nav(-1)} aria-label="Geri dön" className="flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-card px-3 text-sm font-semibold"><ArrowLeft className="h-5 w-5" />Geri</button>
+          <Link to="/" className="text-sm font-semibold text-[#c2adee]">Ana sayfa</Link>
+        </div>
     <div
       ref={wrapRef}
-      className="fixed inset-0 z-[100] grid select-none place-items-center bg-black text-white"
+      className="watch-player relative isolate grid h-[min(58dvh,34rem)] min-h-[230px] w-full select-none place-items-center overflow-hidden rounded-xl border border-white/10 bg-black text-white sm:aspect-video sm:h-auto sm:max-h-[72dvh]"
       onPointerMove={(event) => { if (event.pointerType === "mouse") resetHide(); }}
       onFocusCapture={resetHide}
       onClick={(e) => { if (e.target === e.currentTarget) togglePlay(); }}
@@ -278,7 +257,7 @@ export default function Player() {
         playsInline
         preload="metadata"
         poster={cover}
-        className={embedSrc ? "hidden" : "h-full w-full object-contain"}
+        className={embedSrc ? "hidden" : "absolute inset-0 h-full w-full object-contain"}
         onClick={() => { if (playing && !showControls) resetHide(); else { resetHide(); togglePlay(); } }}
       />
 
@@ -289,11 +268,11 @@ export default function Player() {
         <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/88 via-black/42 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/90 via-black/60 to-transparent" />
 
-        <div className="pointer-events-auto absolute left-3 right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex items-start justify-between gap-3 md:left-6 md:right-6">
-          <button onClick={() => nav(-1)} className="flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
+        <div className="pointer-events-auto absolute left-3 right-3 top-3 z-50 flex items-start justify-end gap-3 md:left-6 md:right-6">
+          {fs && <button onClick={() => nav(-1)} className="mr-auto flex min-w-0 items-center gap-3 rounded-md bg-black/30 px-3 py-2 text-left backdrop-blur-md transition hover:bg-white/[0.08]">
             <ArrowLeft className="h-5 w-5 shrink-0" />
             <span className="text-sm font-semibold">Geri</span>
-          </button>
+          </button>}
           <ReportVideoLink videoId={item.id} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
         </div>
 
@@ -315,13 +294,13 @@ export default function Player() {
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-6 md:pb-4">
-          <div className="max-w-3xl">
-            <h1 className="line-clamp-1 text-base font-semibold leading-tight text-white md:text-xl">{item.title}</h1>
+          {fs && <div className="max-w-3xl">
+            <h2 className="line-clamp-1 text-base font-semibold leading-tight text-white md:text-xl">{item.title}</h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-white/65 md:text-xs">
               <span>{item.rating || "18+"}</span>
               <AddedDate item={item}/>
             </div>
-          </div>
+          </div>}
           {hasStartedControls && <>
           <input
             type="range" min={0} max={Number.isFinite(duration) && duration > 0 ? duration : 1} step={0.1} value={Number.isFinite(time) && Number.isFinite(duration) ? Math.min(time, duration) : 0} disabled={!Number.isFinite(duration) || duration <= 0}
@@ -389,6 +368,17 @@ export default function Player() {
         </div>
       </div>}
     </div>
+    <section className="mt-4">
+      <h1 className="text-lg font-semibold leading-snug sm:text-2xl">{item.title}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-sm">
+        <span>{item.rating || "18+"}</span>
+        <AddedDate item={item} label/>
+        <ReportVideoLink videoId={item.id} className="ml-auto border border-white/10 bg-card text-[#c2adee]" />
+      </div>
+    </section>
+    <ReviewedVideoList items={related} />
+    </div>
+    </main>
   );
 }
 

@@ -25,7 +25,13 @@ const LIVEADMIN_CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
 async function fetchLiveAdminTitles(): Promise<Title[]> {
   const response = await fetch(LIVEADMIN_CATALOG_URL, { headers: { Accept: "application/json" }, cache: "no-cache" });
   if (!response.ok) throw new Error(`LiveAdmin catalogue returned HTTP ${response.status}`);
-  return withoutBrokenTitles(mapJsonTitles(await response.json())).filter(isCatalogueDiscoverable);
+  const payload: unknown = await response.json();
+  const approvedIds = new Set<string>();
+  if (Array.isArray(payload)) for (const row of payload) {
+    if (row && typeof row === "object" && typeof row.id === "string" && row.id.startsWith("liveadmin-") && row.rightsReviewApproved === true) approvedIds.add(row.id);
+  }
+  return withoutBrokenTitles(mapJsonTitles(payload)).filter(isCatalogueDiscoverable)
+    .map(title => ({ ...title, rightsReviewApproved: approvedIds.has(title.id) }));
 }
 const useWordPress = sourceChoice === "wordpress" && hasWordPressConfig;
 const useLocalJson = !hasSupabaseConfig && !useWordPress && !useLiveAdmin && !useEporner;
