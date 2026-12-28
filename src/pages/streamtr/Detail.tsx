@@ -11,7 +11,7 @@ import { AddedDate } from "@/components/streamtr/AddedDate";
 import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
 import { itemTagSlugs, tagLabelFromSlug } from "@/lib/tagSlug";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
-import { displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
+import { displayVideoDuration, displayVideoGenre, isDisplayVideoGenre } from "@/lib/videoLocale";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
 
