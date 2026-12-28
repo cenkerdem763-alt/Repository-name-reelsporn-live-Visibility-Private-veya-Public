@@ -1,6 +1,8 @@
 {
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/icerik/:id", "destination": "/api/seo-page?type=video&id=:id" },
+    { "source": "/etiket/:slug", "destination": "/api/seo-page?type=tag&slug=:slug" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

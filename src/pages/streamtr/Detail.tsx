@@ -9,6 +9,7 @@ import { useTitle, useAllTitles } from "@/hooks/useContent";
 import type { Title } from "@/data/content";
 import { AddedDate } from "@/components/streamtr/AddedDate";
 import { isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
+import { itemTagSlugs, tagLabelFromSlug } from "@/lib/tagSlug";
 import { getDirectPlaybackSource, getEmbedPlaybackSource } from "@/lib/playbackSource";
 import { displayVideoDuration, isDisplayVideoGenre } from "@/lib/videoLocale";
 
@@ -66,26 +67,41 @@ export default function Detail() {
   const embedSrc = getEmbedPlaybackSource(item);
   const cover = item.backdrop || item.poster || "/placeholder.svg";
   const related = titles.filter((title) => title.id !== item.id && isCatalogueDiscoverable(title)).sort((a, b) => Number(b.genres.some(g => item.genres.includes(g))) - Number(a.genres.some(g => item.genres.includes(g)))).slice(0, 10);
-  const tags = [...new Set((item.genres || []).filter(isDisplayVideoGenre).map((g) => g.trim()).filter(Boolean))].slice(0, 12);
-  const keywords = [item.title, ...tags, "Türkçe reels video", "ReelsPorn"].join(", ");
-  const seoDescription = item.description?.trim() || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.${tags.length ? ` ${tags.slice(0, 4).join(", ")} etiketli içerikleri keşfet.` : ""}`;
+  const tags = itemTagSlugs(item).slice(0, 12);
+  const tagLabels = (item.genres || []).filter(isDisplayVideoGenre).map((g) => displayVideoGenre(g.trim())).filter(Boolean);
+  const keywords = [item.title, ...tags.map(tagLabelFromSlug), "Türkçe reels video", "ReelsPorn"].join(", ");
+  const seoDescription = item.description?.trim() || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.${tagLabels.length ? ` ${tagLabels.slice(0, 4).join(", ")} etiketli içerikleri keşfet.` : ""}`;
   const seoPath = `/icerik/${item.id}`;
   const duration = displayVideoDuration(item.duration);
   const isoDuration = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(duration || "")
     ? `PT${Number(RegExp.$1) || 0}M${Number(RegExp.$2) || 0}S`
     : undefined;
+  const uploadDate = item.createdAt || (item.year ? `${item.year}-01-01` : undefined);
   const videoSchema = {
     "@context": "https://schema.org",
-    "@type": "VideoObject",
-    name: item.title,
-    description: seoDescription,
-    keywords,
-    thumbnailUrl: [absoluteUrl(cover)],
-    ...(videoSrc ? { contentUrl: absoluteUrl(videoSrc) } : {}),
-    ...(embedSrc ? { embedUrl: embedSrc } : {}),
-    ...(isoDuration ? { duration: isoDuration } : {}),
-    isFamilyFriendly: false,
-    publisher: { "@type": "Organization", name: "ReelsPorn", url: SITE_URL },
+    "@graph": [
+      {
+        "@type": "VideoObject",
+        name: item.title,
+        description: seoDescription,
+        keywords,
+        thumbnailUrl: [absoluteUrl(cover)],
+        ...(videoSrc || item.videoUrl ? { contentUrl: absoluteUrl(videoSrc || item.videoUrl) } : {}),
+        ...(embedSrc ? { embedUrl: embedSrc } : {}),
+        ...(uploadDate ? { uploadDate } : {}),
+        ...(isoDuration ? { duration: isoDuration } : {}),
+        isFamilyFriendly: false,
+        publisher: { "@type": "Organization", name: "ReelsPorn", url: SITE_URL },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Ana sayfa", item: SITE_URL },
+          { "@type": "ListItem", position: 2, name: "Türkçe videolar", item: `${SITE_URL}/turkce` },
+          { "@type": "ListItem", position: 3, name: item.title, item: `${SITE_URL}${seoPath}` },
+        ],
+      },
+    ],
   };
 
   return (
@@ -131,7 +147,7 @@ export default function Detail() {
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-400"><Tag className="h-3.5 w-3.5 text-primary" /> Etiketler ve konular</h3>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {tags.map((tag) => (
-                    <Link key={tag} to={`/ara?q=${encodeURIComponent(tag)}`} className="rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-primary/50 hover:text-primary">#{tag}</Link>
+                    <Link key={tag} to={`/etiket/${tag}`} className="rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-semibold text-zinc-200 transition hover:border-primary/50 hover:text-primary">#{tagLabelFromSlug(tag)}</Link>
                   ))}
                 </div>
               </div>
