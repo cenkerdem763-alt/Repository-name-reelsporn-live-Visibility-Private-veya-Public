@@ -1,3 +1,4 @@
+import { videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Play } from "lucide-react";
@@ -14,7 +15,7 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
 
   return (
     <article className="group min-w-0 overflow-hidden rounded-2xl border border-white/[.08] bg-[#15111d] p-1.5 transition duration-200 hover:-translate-y-0.5 hover:border-white/20 hover:bg-[#1d1728] focus-within:border-primary/60">
-      <Link to={`/icerik/${encodeURIComponent(item.id)}`}
+      <Link to={videoPath(item)}
         aria-label={`${item.title} videosunun detayları`}
         className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         onMouseEnter={() => setPreviewing(true)} onMouseLeave={() => setPreviewing(false)}
@@ -30,7 +31,7 @@ export function ContentCard({ item, progress }: { item: Title; progress?: number
         </div>
       </Link>
       <div className="min-w-0 px-2 pb-2 pt-2.5">
-        <Link to={`/icerik/${encodeURIComponent(item.id)}`} className="line-clamp-2 text-[13px] font-semibold leading-5 text-zinc-100 transition hover:text-primary">{displayVideoTitle(item)}</Link>
+        <Link to={videoPath(item)} className="line-clamp-2 text-[13px] font-semibold leading-5 text-zinc-100 transition hover:text-primary">{displayVideoTitle(item)}</Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-400">
           {genre && <span className="max-w-[60%] truncate">{displayVideoGenre(genre)}</span>}
           {duration && <span className="tabular-nums">{duration}</span>}

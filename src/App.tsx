@@ -37,6 +37,7 @@ const App = () => (
               <Route element={<AppShell />}>
                 <Route path="/izle/:id" element={<Player />} />
                 <Route path="/" element={<Home />} />
+                <Route path="/video/:id" element={<Detail />} />
                 <Route path="/icerik/:id" element={<Detail />} />
                 <Route path="/etiket/:slug" element={<TagPage />} />
                 <Route path="/ara" element={<Search />} />

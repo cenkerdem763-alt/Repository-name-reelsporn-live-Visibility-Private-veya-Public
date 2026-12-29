@@ -1,4 +1,5 @@
-// Server-rendered meta tags & JSON-LD for shareable /icerik/:id and /etiket/:slug pages.
+import {videoPath, internalId, publicId} from "../src/lib/videoUrl.js";
+// Server-rendered meta tags & JSON-LD for shareable /video/:id and /etiket/:slug pages.
 // Crawlers and social previews receive real per-page metadata without executing JS.
 const SITE_URL = "https://www.reelsporn.live";
 const CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
@@ -39,19 +40,19 @@ const absoluteUrl = (value) => {
   return /^https?:\/\//i.test(value) ? value : `${SITE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-let catalogCache = { at: 0, data: [] };
+
 let templateCache = { at: 0, html: "" };
 
 async function getCatalog() {
-  if (Date.now() - catalogCache.at < 10000) return catalogCache.data;
+  
   const response = await fetch(CATALOG_URL, {
     headers: { Origin: SITE_URL, Accept: "application/json" },
     signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) throw new Error(`Catalogue HTTP ${response.status}`);
   const data = await response.json();
-  catalogCache = { at: Date.now(), data: Array.isArray(data) ? data : [] };
-  return catalogCache.data;
+  if (!Array.isArray(data)) throw Error("Invalid catalogue");
+  return data;
 }
 
 async function getTemplate() {
@@ -120,7 +121,7 @@ function breadcrumb(name, path) {
 }
 
 function buildVideoSeo(item) {
-  const path = `${SITE_URL}/icerik/${encodeURIComponent(item.id)}`;
+  const path = `${SITE_URL}${videoPath(item)}`;
   const cover = absoluteUrl(item.poster || item.backdrop || item.thumbnail || "/content/hero-1.jpg");
   const tags = [...new Set((Array.isArray(item.categories) ? item.categories : []).map((t) => String(t || "").trim()).filter(Boolean))].slice(0, 12);
   const keywords = [item.title, ...tags, "Türkçe reels video", "ReelsPorn"].join(", ");
@@ -187,7 +188,7 @@ function buildTagSeo(slug, items) {
             itemListElement: items.slice(0, 24).map((item, index) => ({
               "@type": "ListItem",
               position: index + 1,
-              url: `${SITE_URL}/icerik/${encodeURIComponent(item.id)}`,
+              url: `${SITE_URL}${videoPath(item)}`,
               name: item.title,
             })),
           },
@@ -199,7 +200,7 @@ function buildTagSeo(slug, items) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  if (!["GET","HEAD"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
   const type = req.query.type === "tag" ? "tag" : "video";
   const identifier = String(type === "tag" ? req.query.slug || "" : req.query.id || "").trim();
   const template = await getTemplate();
@@ -216,8 +217,15 @@ export default async function handler(req, res) {
   try {
     const catalog = await getCatalog();
     if (type === "video") {
-      const item = catalog.find((entry) => entry && String(entry.id) === identifier);
-      if (item) seo = buildVideoSeo(item);
+      const item = catalog.find(entry => entry && String(entry.id) === internalId(identifier))
+        || catalog.find(entry => entry && String(entry.id) === identifier);
+      if (!item) return res.status(404).send("Video bulunamadı.");
+      if (req.query.type === "legacy" || identifier !== publicId(item)) {
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("Location", req.query.type === "watch" ? "/izle/" + encodeURIComponent(publicId(item)) : videoPath(item));
+        return res.status(301).end();
+      }
+      seo = buildVideoSeo(item);
     } else {
       const slug = tagSlug(identifier);
       if (slug) {
@@ -226,10 +234,10 @@ export default async function handler(req, res) {
       }
     }
   } catch (error) {
-    console.error("SEO page catalogue fetch:", error.message);
+    return res.status(503).send("Katalog geçici olarak kullanılamıyor.");
   }
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  res.setHeader("Cache-Control", "public, s-maxage=30, must-revalidate");
   return res.status(200).send(injectSeo(template, seo));
 }

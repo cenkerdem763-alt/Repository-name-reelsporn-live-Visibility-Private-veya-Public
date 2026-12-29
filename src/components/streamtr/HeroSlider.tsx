@@ -1,3 +1,4 @@
+import { publicId, videoPath } from "@/lib/videoUrl";
 import { useEffect, useState } from "react";
 import { Info, Play } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -52,10 +53,10 @@ export function HeroSlider({ slides }: { slides: Title[] }) {
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Button asChild size="lg" className="bg-foreground text-background hover:bg-foreground/90 font-bold">
-              <Link to={`/izle/${slide.id}`}><Play className="mr-2 h-5 w-5 fill-background" /> Oynat</Link>
+              <Link to={`/izle/${encodeURIComponent(publicId(slide))}`}><Play className="mr-2 h-5 w-5 fill-background" /> Oynat</Link>
             </Button>
             <Button asChild size="lg" variant="secondary" className="bg-secondary/80 hover:bg-secondary backdrop-blur font-bold">
-              <Link to={`/icerik/${slide.id}`}><Info className="mr-2 h-5 w-5" /> Daha Fazla Bilgi</Link>
+              <Link to={videoPath(slide)}><Info className="mr-2 h-5 w-5" /> Daha Fazla Bilgi</Link>
             </Button>
           </div>
         </div>

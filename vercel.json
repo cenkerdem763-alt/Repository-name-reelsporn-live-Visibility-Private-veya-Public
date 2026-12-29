@@ -1,7 +1,9 @@
 {
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/icerik/:id", "destination": "/api/seo-page?type=video&id=:id" },
+    { "source": "/icerik/:id", "destination": "/api/seo-page?type=legacy&id=:id" },
+    { "source": "/izle/liveadmin-:id", "destination": "/api/seo-page?type=watch&id=liveadmin-:id" },
+    { "source": "/video/:id", "destination": "/api/seo-page?type=video&id=:id" },
     { "source": "/etiket/:slug", "destination": "/api/seo-page?type=tag&slug=:slug" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

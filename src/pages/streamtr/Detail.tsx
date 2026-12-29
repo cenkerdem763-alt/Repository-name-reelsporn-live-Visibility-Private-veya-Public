@@ -1,3 +1,4 @@
+import { internalId, publicId, videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Clock3, Play, Tag } from "lucide-react";
@@ -22,7 +23,7 @@ function absoluteUrl(value: string) {
 
 function RelatedCard({ item }: { item: Title }) {
   const image = item.backdrop || item.poster || "/placeholder.svg";
-  const to = `/icerik/${item.id}`;
+  const to = videoPath(item);
   const [previewing, setPreviewing] = useState(false);
 
   return (
@@ -55,7 +56,8 @@ function RelatedCard({ item }: { item: Title }) {
 }
 
 export default function Detail() {
-  const { id = "" } = useParams();
+  const { id: routeId = "" } = useParams();
+  const id = internalId(routeId);
   const [embedPlayId, setEmbedPlayId] = useState<string | null>(null);
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
@@ -71,7 +73,7 @@ export default function Detail() {
   const tagLabels = (item.genres || []).filter(isDisplayVideoGenre).map((g) => displayVideoGenre(g.trim())).filter(Boolean);
   const keywords = [item.title, ...tags.map(tagLabelFromSlug), "Türkçe reels video", "ReelsPorn"].join(", ");
   const seoDescription = item.description?.trim() || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.${tagLabels.length ? ` ${tagLabels.slice(0, 4).join(", ")} etiketli içerikleri keşfet.` : ""}`;
-  const seoPath = `/icerik/${item.id}`;
+  const seoPath = videoPath(item);
   const duration = displayVideoDuration(item.duration);
   const isoDuration = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(duration || "")
     ? `PT${Number(RegExp.$1) || 0}M${Number(RegExp.$2) || 0}S`
@@ -130,7 +132,7 @@ export default function Detail() {
               <AddedDate item={item} label/>
               {displayVideoDuration(item.duration) && <span>{displayVideoDuration(item.duration)}</span>}
               <span>{item.rating || "18+"}</span>
-              <ReportVideoLink videoId={item.id} className="ml-auto border border-white/10" />
+              <ReportVideoLink videoId={publicId(item)} className="ml-auto border border-white/10" />
             </div>
           </div>
 
@@ -185,7 +187,7 @@ export default function Detail() {
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {related.slice(0, 6).map((similar) => (
-                  <Link key={similar.id} to={`/icerik/${similar.id}`} className="group overflow-hidden rounded-lg border border-white/10 bg-white/[0.025] transition hover:border-primary/40">
+                  <Link key={similar.id} to={videoPath(similar)} className="group overflow-hidden rounded-lg border border-white/10 bg-white/[0.025] transition hover:border-primary/40">
                     <div className="relative aspect-video overflow-hidden bg-black">
                       <img src={similar.backdrop || similar.poster || "/placeholder.svg"} alt={similar.title} loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.04]" />
                       {displayVideoDuration(similar.duration) && <span className="absolute bottom-1.5 right-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">{displayVideoDuration(similar.duration)}</span>}

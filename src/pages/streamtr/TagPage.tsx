@@ -1,3 +1,4 @@
+import { videoPath } from "@/lib/videoUrl";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -54,7 +55,7 @@ export default function TagPage() {
           itemListElement: list.slice(0, 24).map((item, index) => ({
             "@type": "ListItem",
             position: index + 1,
-            url: `${SITE_URL}/icerik/${encodeURIComponent(item.id)}`,
+            url: `${SITE_URL}${videoPath(item)}`,
             name: item.title,
           })),
         },

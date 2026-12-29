@@ -1,3 +1,4 @@
+import { videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Play, Search as SearchIcon, SlidersHorizontal, X } from "lucide-react";
@@ -60,7 +61,7 @@ function VideoTile({ item }: { item: Title }) {
       onFocus={() => setPreviewing(true)}
       onBlur={() => setPreviewing(false)}
     >
-      <Link to={`/icerik/${item.id}`} className="block rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${item.title} videosunu aç`}>
+      <Link to={videoPath(item)} className="block rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`${item.title} videosunu aç`}>
         <div className="relative aspect-square overflow-hidden rounded-xl bg-[#0a080f]">
           <VideoArtwork item={item} />
           <VideoHoverPreview item={item} active={previewing} />
@@ -73,7 +74,7 @@ function VideoTile({ item }: { item: Title }) {
         </div>
       </Link>
       <div className="min-w-0 px-1.5 pb-2 pt-2.5 sm:px-2">
-        <Link to={`/icerik/${item.id}`} className="line-clamp-2 text-sm font-semibold leading-5 text-zinc-100 hover:text-white" title={displayVideoTitle(item)}>{displayVideoTitle(item)}</Link>
+        <Link to={videoPath(item)} className="line-clamp-2 text-sm font-semibold leading-5 text-zinc-100 hover:text-white" title={displayVideoTitle(item)}>{displayVideoTitle(item)}</Link>
         <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-zinc-400">
           {primaryGenre && <span className="max-w-[45%] truncate">{displayVideoGenre(primaryGenre)}</span>}
           {duration && <span className="tabular-nums">{duration}</span>}

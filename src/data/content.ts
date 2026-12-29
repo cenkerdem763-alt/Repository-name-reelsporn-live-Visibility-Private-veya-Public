@@ -3,6 +3,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { normalizeDirectVideoSource, normalizeVideoSource } from "@/lib/videoSources";
 
 export type Title = {
+  slug?: string;
   id: string;
   title: string;
   poster: string;
@@ -43,6 +44,7 @@ export function normalizePlayableSource(value: string | null | undefined) {
 }
 
 type JsonVideo = {
+  slug?: string;
   id?: string;
   title?: string;
   category?: string;
@@ -123,6 +125,7 @@ function mapJsonVideo(video: JsonVideo, index: number): Title | null {
   const backdrop = video.backdrop || video.thumbnail || poster;
 
   return {
+    slug: video.slug,
     id: video.id || slugify(title) || `video-${index + 1}`,
     title,
     poster,

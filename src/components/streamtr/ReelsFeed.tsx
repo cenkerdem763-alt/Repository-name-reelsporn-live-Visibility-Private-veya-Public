@@ -1,3 +1,4 @@
+import { publicId } from "@/lib/videoUrl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronUp, Grid2X2, House, Maximize, Pause, Play, Search, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -291,7 +292,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
       if (video && typeof video.requestFullscreen === "function") { await video.requestFullscreen(); return; }
       if (video && typeof video.webkitEnterFullscreen === "function") { video.webkitEnterFullscreen(); return; }
     } catch { /* Native fullscreen is unavailable; open the full player. */ }
-    navigate(`/izle/${encodeURIComponent(item.id)}`);
+    navigate(`/izle/${encodeURIComponent(publicId(item))}`);
   }
 
   function resetHome() {
@@ -317,11 +318,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
             {feed.slice(0, gridLimit).map((item) => isCatalogueDiscoverable(item) ? (
               <article key={item.id} className="min-w-0">
-                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(item.id)}`)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
+                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(publicId(item))}`)} className="relative block aspect-square w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left" aria-label={displayVideoTitle(item)}>
                   <VideoArtwork item={item} />
                   <span className="absolute bottom-2 right-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white"><Play className="h-4 w-4 fill-current" /></span>
                 </button>
-                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(item.id)}`)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
+                <button type="button" onClick={()=>navigate(`/izle/${encodeURIComponent(publicId(item))}`)} className="mt-1.5 block min-w-0 text-left text-[13px] font-semibold leading-[1.15rem] text-white"><span className="line-clamp-2">{displayVideoTitle(item)}</span></button>
                 <div className="mt-1 flex items-center gap-2 text-[10px] text-white/50 flex-wrap"><span>{item.rating || "18+"}</span>{displayVideoDuration(item.duration)&&<span>{displayVideoDuration(item.duration)}</span>}<AddedDate item={item}/></div>
               </article>
             ) : null)}
@@ -353,7 +354,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                 <div className="absolute inset-0 flex items-center justify-center px-3 pb-24 pt-24">
                   <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
                     <VideoArtwork item={item} eager={selected} />
-                    <button type="button" onClick={() => navigate(`/izle/${encodeURIComponent(item.id)}`)} aria-label="Videoyu oynat" className="absolute inset-0 z-10 grid place-items-center bg-black/20">
+                    <button type="button" onClick={() => navigate(`/izle/${encodeURIComponent(publicId(item))}`)} aria-label="Videoyu oynat" className="absolute inset-0 z-10 grid place-items-center bg-black/20">
                       <span className="grid h-12 w-12 place-items-center rounded-full bg-black/60"><Play className="h-5 w-5 fill-white" /></span>
                     </button>
                   </div>
@@ -391,7 +392,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
                     <AddedDate item={item}/>
                   </div>
                   </div>
-                  <ReportVideoLink videoId={item.id} compact className="h-11 w-11 rounded-xl border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
+                  <ReportVideoLink videoId={publicId(item)} compact className="h-11 w-11 rounded-xl border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
                 </div>
                 {!isEmbed && !unavailable ? (selected && controlsStartedId === item.id && (
                   <div onPointerDown={revealControls} onFocusCapture={revealControls}>

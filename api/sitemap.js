@@ -1,3 +1,4 @@
+import {videoPath} from "../src/lib/videoUrl.js";
 // Dynamic search-engine sitemap fed by the LiveAdmin public catalogue.
 const SITE_URL = "https://www.reelsporn.live";
 const CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
@@ -50,7 +51,7 @@ const urlBlock = (loc, lastmod, priority, changefreq, image, title) =>
   }\n  </url>`;
 
 export default async function handler(req, res) {
-  if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+  if (!["GET","HEAD"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
   const today = new Date().toISOString().slice(0, 10);
   const entries = STATIC_PAGES.map((page) => urlBlock(SITE_URL + page.path, today, page.priority, page.changefreq));
   const tagDates = new Map();
@@ -69,7 +70,7 @@ export default async function handler(req, res) {
         if (!item?.id) continue;
         const lastmod = String(item.createdAt || "").slice(0, 10) || today;
         const image = item.poster || item.backdrop || item.thumbnail;
-        entries.push(urlBlock(`${SITE_URL}/icerik/${encodeURIComponent(item.id)}`, lastmod, "0.7", "weekly", image, item.title));
+        entries.push(urlBlock(`${SITE_URL}${videoPath(item)}`, lastmod, "0.7", "weekly", image, item.title));
         for (const slug of itemTagSlugs(item)) {
           const previous = tagDates.get(slug);
           if (!previous || previous < lastmod) tagDates.set(slug, lastmod);
@@ -85,6 +86,6 @@ export default async function handler(req, res) {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join("\n")}\n</urlset>\n`;
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
+  res.setHeader("Cache-Control", "public, s-maxage=30, must-revalidate");
   return res.status(200).send(xml);
 }

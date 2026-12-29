@@ -60,7 +60,7 @@ const sections = [
 export default function LegalNotice() {
   const [params] = useSearchParams();
   const video = params.get("video");
-  const videoUrl = video && video.length <= 200 ? `https://www.reelsporn.live/icerik/${encodeURIComponent(video)}` : "";
+  const videoUrl = video && video.length <= 200 ? `https://www.reelsporn.live/video/${encodeURIComponent(video)}` : "";
   const body = videoUrl ? `İlgili sayfa: ${videoUrl}\nBildirim gerekçesi: \n\nLütfen mahrem görüntü veya kişisel belge eklemeyin.` : "";
   useEffect(() => {
     if (videoUrl) document.getElementById("bildirim")?.scrollIntoView({ block: "start" });

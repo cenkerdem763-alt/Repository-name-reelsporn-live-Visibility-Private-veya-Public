@@ -1,3 +1,4 @@
+import { internalId, publicId, videoPath } from "@/lib/videoUrl";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -78,7 +79,7 @@ function ReviewedVideoList({ items }: { items: Title[] }) {
       </div>
       {items.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:gap-4">
         {items.map(related => (
-          <Link key={related.id} to={`/izle/${encodeURIComponent(related.id)}`} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-card transition-colors hover:border-[#a387dc]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
+          <Link key={related.id} to={`/izle/${encodeURIComponent(publicId(related))}`} className="group min-w-0 overflow-hidden rounded-xl border border-white/10 bg-card transition-colors hover:border-[#a387dc]/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a387dc]">
             <div className="relative grid aspect-video place-items-center bg-gradient-to-br from-[#241b35] to-[#100d18] text-[#c2adee]">
               <span className="grid h-10 w-10 place-items-center rounded-full border border-[#a387dc]/25 bg-black/25"><Play className="h-5 w-5" aria-hidden="true" /></span>
             </div>
@@ -94,7 +95,8 @@ function ReviewedVideoList({ items }: { items: Title[] }) {
 }
 
 export default function Player() {
-  const { id = "" } = useParams();
+  const { id: routeId = "" } = useParams();
+  const id = internalId(routeId);
   const { data: item, isLoading } = useTitle(id);
   const { data: titles = [] } = useAllTitles();
   const { updateProgress } = useApp();
@@ -245,8 +247,8 @@ export default function Player() {
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/90 via-black/50 to-transparent px-3 pb-9 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-6">
             <div className="flex items-center justify-end gap-3">
-              <ReportVideoLink videoId={item.id} compact className="pointer-events-auto bg-black/70"/>
-              <Link to={`/icerik/${item.id}`} className="pointer-events-auto rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-xs font-bold backdrop-blur-xl transition hover:bg-black/90">Video detayları</Link>
+              <ReportVideoLink videoId={publicId(item)} compact className="pointer-events-auto bg-black/70"/>
+              <Link to={videoPath(item)} className="pointer-events-auto rounded-xl border border-white/15 bg-black/70 px-3 py-2.5 text-xs font-bold backdrop-blur-xl transition hover:bg-black/90">Video detayları</Link>
             </div>
           </div>
         </>
@@ -268,7 +270,7 @@ export default function Player() {
         {(hasStartedControls || fs) && <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />}
 
         <div className="pointer-events-auto absolute left-3 right-3 top-3 z-50 flex items-start justify-end gap-3 md:left-6 md:right-6">
-          <ReportVideoLink videoId={item.id} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
+          <ReportVideoLink videoId={publicId(item)} compact className="h-11 w-11 border border-white/10 bg-[#211a30]/70 text-[#c2adee]" />
         </div>
 
         <div className={`absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-4 transition-opacity duration-200 focus-within:pointer-events-auto focus-within:opacity-100 md:flex ${showControls || !playing ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}>
@@ -366,7 +368,7 @@ export default function Player() {
     <section className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-[#191422] to-[#110e19] px-4 py-4 sm:px-5" aria-label="Video bilgileri">
       <div className="flex items-start justify-between gap-3">
         <h1 className="min-w-0 flex-1 break-words text-lg font-semibold leading-snug tracking-tight sm:text-2xl">{item.title}</h1>
-        <ReportVideoLink videoId={item.id} className="border border-white/10 bg-[#0a080f]/70 text-[#c2adee]" />
+        <ReportVideoLink videoId={publicId(item)} className="border border-white/10 bg-[#0a080f]/70 text-[#c2adee]" />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-white/10 pt-3 text-xs text-muted-foreground sm:text-sm">
         <span className="rounded-md border border-white/15 bg-white/[.035] px-2 py-1 font-medium text-foreground">{item.rating || "18+"}</span>
