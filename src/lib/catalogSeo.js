@@ -48,3 +48,11 @@ export function videoSummary(item){
  if(d.length>=45)return d;
  return [d, item.title, "Etiketler ve benzer videolar bu sayfada."].filter(Boolean).join(" · ").slice(0,160);
 }
+
+export function tagHeading(slug,items){
+ const label=tagLabelFromSlug(slug);
+ const count=items.length;
+ if(slug==="turk")return "Türk etiketli kayıtlar ("+count+") | ReelsPorn";
+ if(slug==="onlyfans")return "OnlyFans arşivi · "+count+" video | ReelsPorn";
+ return label+" videoları ("+count+") | ReelsPorn";
+}

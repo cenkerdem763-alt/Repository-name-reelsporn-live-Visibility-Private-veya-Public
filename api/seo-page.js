@@ -1,4 +1,4 @@
-import {sections,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
+import {sections,tagHeading,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
 import {videoPath, internalId, publicId} from "../src/lib/videoUrl.js";
 // Server-rendered meta tags & JSON-LD for shareable /video/:id and /etiket/:slug pages.
 // Crawlers and social previews receive real per-page metadata without executing JS.
@@ -141,7 +141,7 @@ function buildTagSeo(slug, items) {
   const label=tagLabelFromSlug(slug);
   const path = `${SITE_URL}/etiket/${encodeURIComponent(slug)}`;
   const cover = absoluteUrl(items[0]?.poster || items[0]?.backdrop || "/content/hero-1.jpg");
-  const title = `#${label} videoları izle - ReelsPorn`;
+  const title = tagHeading(slug,items);
   const description=tagDescription(slug,items);
   const keywords = [label, `${label} videoları`, "Türkçe reels video", "ReelsPorn"].join(", ");
   return {

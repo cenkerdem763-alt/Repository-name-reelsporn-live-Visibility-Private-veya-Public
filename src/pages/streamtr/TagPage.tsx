@@ -6,7 +6,7 @@ import { ContentCard } from "@/components/streamtr/ContentCard";
 import { Seo } from "@/components/streamtr/Seo";
 import { useAllTitles } from "@/hooks/useContent";
 import { compareNewest, isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
-import {tagDescription} from "@/lib/catalogSeo";
+import {tagHeading,tagDescription} from "@/lib/catalogSeo";
 import { itemTagSlugs, tagLabelFromSlug, tagSlug } from "@/lib/tagSlug";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
@@ -31,7 +31,7 @@ export default function TagPage() {
   }, [allTitles, normalized]);
 
   const path = `/etiket/${normalized}`;
-  const title = `#${label} videoları izle - ReelsPorn`;
+  const title = tagHeading(normalized,list);
   const description = tagDescription(normalized,list);
   const jsonLd = {
     "@context": "https://schema.org",
