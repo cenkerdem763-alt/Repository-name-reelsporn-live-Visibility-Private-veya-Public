@@ -1,3 +1,4 @@
+import {CatalogLinks} from "./CatalogLinks";
 import { publicId } from "@/lib/videoUrl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronUp, Grid2X2, House, Maximize, Pause, Play, Search, SlidersHorizontal, Volume2, VolumeX, X } from "lucide-react";
@@ -329,6 +330,7 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           </div>
           {!feed.length && <p className="py-16 text-center text-sm text-white/55">Bu seçimde video bulunmuyor.</p>}
           {feed.length > gridLimit ? <button type="button" onClick={() => setGridLimit(value => value + GRID_PAGE_SIZE)} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold">Daha fazla video</button> : canLoadMore && onLoadMore && <button type="button" onClick={onLoadMore} disabled={loadingMore} className="mx-auto mt-5 block rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold disabled:opacity-50">{loadingMore?"Yükleniyor...":"Daha fazla video"}</button>}
+          <CatalogLinks items={items}/>
         </div>
       ) : <div ref={scrollRef} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain scrollbar-hide">
         {!feed.length ? (
@@ -467,5 +469,3 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
     </section>
   );
 }
-
-

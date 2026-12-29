@@ -1,10 +1,52 @@
 {
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/icerik/:id", "destination": "/api/seo-page?type=legacy&id=:id" },
-    { "source": "/izle/liveadmin-:id", "destination": "/api/seo-page?type=watch&id=liveadmin-:id" },
-    { "source": "/video/:id", "destination": "/api/seo-page?type=video&id=:id" },
-    { "source": "/etiket/:slug", "destination": "/api/seo-page?type=tag&slug=:slug" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/",
+      "destination": "/api/seo-page?type=section&id=home"
+    },
+    {
+      "source": "/turkce",
+      "destination": "/api/seo-page?type=section&id=turkce"
+    },
+    {
+      "source": "/amator",
+      "destination": "/api/seo-page?type=section&id=amator"
+    },
+    {
+      "source": "/trend",
+      "destination": "/api/seo-page?type=section&id=trend"
+    },
+    {
+      "source": "/yeni",
+      "destination": "/api/seo-page?type=section&id=yeni"
+    },
+    {
+      "source": "/yasal-uyari",
+      "destination": "/api/seo-page?type=section&id=yasal-uyari"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/icerik/:id",
+      "destination": "/api/seo-page?type=legacy&id=:id"
+    },
+    {
+      "source": "/izle/liveadmin-:id",
+      "destination": "/api/seo-page?type=watch&id=liveadmin-:id"
+    },
+    {
+      "source": "/video/:id",
+      "destination": "/api/seo-page?type=video&id=:id"
+    },
+    {
+      "source": "/etiket/:slug",
+      "destination": "/api/seo-page?type=tag&slug=:slug"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

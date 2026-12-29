@@ -1,3 +1,4 @@
+import {videoSummary} from "@/lib/catalogSeo";
 import { internalId, publicId, videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -72,7 +73,7 @@ export default function Detail() {
   const tags = itemTagSlugs(item).slice(0, 12);
   const tagLabels = (item.genres || []).filter(isDisplayVideoGenre).map((g) => displayVideoGenre(g.trim())).filter(Boolean);
   const keywords = [item.title, ...tags.map(tagLabelFromSlug), "Türkçe reels video", "ReelsPorn"].join(", ");
-  const seoDescription = item.description?.trim() || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.${tagLabels.length ? ` ${tagLabels.slice(0, 4).join(", ")} etiketli içerikleri keşfet.` : ""}`;
+  const seoDescription = videoSummary(item);
   const seoPath = videoPath(item);
   const duration = displayVideoDuration(item.duration);
   const isoDuration = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(duration || "")
@@ -216,4 +217,3 @@ export default function Detail() {
     </main>
   );
 }
-

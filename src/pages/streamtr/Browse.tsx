@@ -1,3 +1,4 @@
+import {inSection} from "@/lib/catalogSeo";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ContentCard } from "@/components/streamtr/ContentCard";
@@ -51,15 +52,6 @@ const seoCopy: Record<string, { description: string; heading: string; paragraphs
   }
 };
 
-function normalize(value: string) {
-  return value.toLocaleLowerCase("tr");
-}
-
-function matchesAny(title: { title: string; genres: string[] }, words: string[]) {
-  const haystack = normalize([title.title, ...title.genres].join(" "));
-  return words.some((word) => haystack.includes(normalize(word)));
-}
-
 export default function Browse() {
   const kind = useLocation().pathname.replace("/", "") || "turkce";
   const label = labels[kind] ?? "Keşfet";
@@ -68,16 +60,7 @@ export default function Browse() {
   const titles = useMemo(()=>catalogue.filter(isCatalogueDiscoverable),[catalogue]);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const list = useMemo(() => {
-    if (kind === "turkce" || kind === "filmler") {
-      const filtered = titles.filter((title) => matchesAny(title, ["türkçe", "turkce", "turkish", "yerli"]));
-      return filtered;
-    }
-    if (kind === "amator" || kind === "diziler") {
-      const filtered = titles.filter((title) => matchesAny(title, ["amatör", "amator", "amateur"]));
-      return filtered;
-    }
-    if (kind === "trend") return titles.filter(item=>item.featured).sort(compareNewest);
-    return [...titles].sort(compareNewest);
+    return titles.filter(item=>inSection(({filmler:"turkce",diziler:"amator"} as Record<string,string>)[kind]||kind,item)).sort(compareNewest);
   }, [kind, titles]);
   const visibleItems = list.slice(0, visibleCount);
   const description = copy.description;
@@ -112,3 +95,4 @@ export default function Browse() {
     </div>
   );
 }
+

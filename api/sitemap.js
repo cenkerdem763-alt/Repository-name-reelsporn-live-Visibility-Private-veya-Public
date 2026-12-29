@@ -1,3 +1,4 @@
+import {itemTagSlugs} from "../src/lib/catalogSeo.js";
 import {videoPath} from "../src/lib/videoUrl.js";
 // Dynamic search-engine sitemap fed by the LiveAdmin public catalogue.
 const SITE_URL = "https://www.reelsporn.live";
@@ -10,29 +11,6 @@ const escapeXml = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
-
-const tagSlug = (value) =>
-  String(value ?? "")
-    .trim()
-    .replace(/^#+/, "")
-    .toLocaleLowerCase("tr-TR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 60);
-
-const itemTagSlugs = (item) => {
-  const slugs = new Set();
-  for (const genre of Array.isArray(item.categories) ? item.categories : []) {
-    const clean = String(genre || "").trim();
-    if (!clean) continue;
-    if (tagSlug(clean)) slugs.add(tagSlug(clean));
-    for (const token of clean.split(/[\s,#]+/)) if (tagSlug(token)) slugs.add(tagSlug(token));
-  }
-  return [...slugs];
-};
 
 const STATIC_PAGES = [
   { path: "/", priority: "1.0", changefreq: "daily" },
@@ -64,7 +42,8 @@ export default async function handler(req, res) {
       signal: controller.signal,
     });
     clearTimeout(timeout);
-    if (response.ok) {
+    if (!response.ok) throw Error("catalog");
+    {
       const catalog = await response.json();
       for (const item of Array.isArray(catalog) ? catalog : []) {
         if (!item?.id) continue;
@@ -81,7 +60,7 @@ export default async function handler(req, res) {
       }
     }
   } catch (error) {
-    console.error("Sitemap catalogue fetch:", error.message);
+    return res.status(503).send("Katalog geçici olarak kullanılamıyor.");
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join("\n")}\n</urlset>\n`;

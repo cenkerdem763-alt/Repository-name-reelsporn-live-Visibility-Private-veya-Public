@@ -6,7 +6,7 @@ import { ContentCard } from "@/components/streamtr/ContentCard";
 import { Seo } from "@/components/streamtr/Seo";
 import { useAllTitles } from "@/hooks/useContent";
 import { compareNewest, isCatalogueDiscoverable } from "@/lib/catalogueMetadata";
-import { displayVideoGenre } from "@/lib/videoLocale";
+import {tagDescription} from "@/lib/catalogSeo";
 import { itemTagSlugs, tagLabelFromSlug, tagSlug } from "@/lib/tagSlug";
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://www.reelsporn.live").replace(/\/$/, "");
@@ -14,7 +14,7 @@ const PAGE_SIZE = 36;
 
 export default function TagPage() {
   const { slug = "" } = useParams();
-  const normalized = tagSlug(decodeURIComponent(slug));
+  const normalized = tagSlug(slug);
   const { data: catalogue = [] } = useAllTitles();
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -23,15 +23,7 @@ export default function TagPage() {
     () => allTitles.filter((item) => itemTagSlugs(item).includes(normalized)).sort(compareNewest),
     [allTitles, normalized],
   );
-  const label = useMemo(() => {
-    for (const item of allTitles) {
-      for (const genre of item.genres || []) {
-        if (genre.split(/[\s,#]+/).some((token) => tagSlug(token) === normalized)) return displayVideoGenre(genre.trim());
-      }
-    }
-    return tagLabelFromSlug(normalized);
-  }, [allTitles, normalized]);
-
+  const label = tagLabelFromSlug(normalized);
   const popularTags = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of allTitles) for (const slug of itemTagSlugs(item)) counts.set(slug, (counts.get(slug) || 0) + 1);
@@ -40,7 +32,7 @@ export default function TagPage() {
 
   const path = `/etiket/${normalized}`;
   const title = `#${label} videoları izle - ReelsPorn`;
-  const description = `#${label} etiketli Türkçe 18+ videolarını kapaklarıyla birlikte ReelsPorn'da keşfet. Güncel ${label} içeriklerini hızlı izle.`;
+  const description = tagDescription(normalized,list);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [

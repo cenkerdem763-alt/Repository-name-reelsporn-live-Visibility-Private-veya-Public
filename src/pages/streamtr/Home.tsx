@@ -1,3 +1,5 @@
+import {CatalogLinks} from "@/components/streamtr/CatalogLinks";
+import {sections} from "@/lib/catalogSeo";
 import { videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -121,7 +123,7 @@ export default function Home() {
     <>
       <Seo
         title="ReelsPorn | 18+ İçerik Kataloğu"
-        description="ReelsPorn'un 18+ içerik kataloğu, yayın ilkeleri, gizlilik ve içerik kaldırma bilgileri."
+        description={sections.home[1]}
         path="/"
       />
       <ReelsFeed items={visibleTitles} />
@@ -235,6 +237,7 @@ export default function Home() {
         </section>
 
       </div>
+        <CatalogLinks items={visibleTitles}/>
       </main>
     </>
   );

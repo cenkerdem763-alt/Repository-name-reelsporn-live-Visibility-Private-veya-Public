@@ -1,3 +1,4 @@
+import {sections,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
 import {videoPath, internalId, publicId} from "../src/lib/videoUrl.js";
 // Server-rendered meta tags & JSON-LD for shareable /video/:id and /etiket/:slug pages.
 // Crawlers and social previews receive real per-page metadata without executing JS.
@@ -11,29 +12,6 @@ const escapeHtml = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-
-const tagSlug = (value) =>
-  String(value ?? "")
-    .trim()
-    .replace(/^#+/, "")
-    .toLocaleLowerCase("tr-TR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 60);
-
-const itemTagSlugs = (item) => {
-  const slugs = new Set();
-  for (const genre of Array.isArray(item.categories) ? item.categories : []) {
-    const clean = String(genre || "").trim();
-    if (!clean) continue;
-    if (tagSlug(clean)) slugs.add(tagSlug(clean));
-    for (const token of clean.split(/[\s,#]+/)) if (tagSlug(token)) slugs.add(tagSlug(token));
-  }
-  return [...slugs];
-};
 
 const absoluteUrl = (value) => {
   if (!value) return undefined;
@@ -125,7 +103,7 @@ function buildVideoSeo(item) {
   const cover = absoluteUrl(item.poster || item.backdrop || item.thumbnail || "/content/hero-1.jpg");
   const tags = [...new Set((Array.isArray(item.categories) ? item.categories : []).map((t) => String(t || "").trim()).filter(Boolean))].slice(0, 12);
   const keywords = [item.title, ...tags, "Türkçe reels video", "ReelsPorn"].join(", ");
-  const description = String(item.description || "").trim() || `${item.title} videosunu ReelsPorn'da hızlı ve kesintisiz izle.${tags.length ? ` ${tags.slice(0, 4).join(", ")} etiketli içerikleri keşfet.` : ""}`;
+  const description = videoSummary(item);
   const uploadDate = item.createdAt || (item.year ? `${item.year}-01-01` : undefined);
   const duration = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(String(item.duration || ""))
     ? `PT${Number(RegExp.$1) || 0}M${Number(RegExp.$2) || 0}S`
@@ -160,11 +138,11 @@ function buildVideoSeo(item) {
 }
 
 function buildTagSeo(slug, items) {
-  const label = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toLocaleUpperCase("tr-TR"));
+  const label=tagLabelFromSlug(slug);
   const path = `${SITE_URL}/etiket/${encodeURIComponent(slug)}`;
   const cover = absoluteUrl(items[0]?.poster || items[0]?.backdrop || "/content/hero-1.jpg");
   const title = `#${label} videoları izle - ReelsPorn`;
-  const description = `#${label} etiketli Türkçe 18+ videolarını kapaklarıyla birlikte ReelsPorn'da keşfet. Güncel ${label} içeriklerini hızlı izle.`;
+  const description=tagDescription(slug,items);
   const keywords = [label, `${label} videoları`, "Türkçe reels video", "ReelsPorn"].join(", ");
   return {
     title,
@@ -201,22 +179,23 @@ function buildTagSeo(slug, items) {
 
 export default async function handler(req, res) {
   if (!["GET","HEAD"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
-  const type = req.query.type === "tag" ? "tag" : "video";
+  const type = ["tag","section"].includes(req.query.type) ? req.query.type : "video";
   const identifier = String(type === "tag" ? req.query.slug || "" : req.query.id || "").trim();
   const template = await getTemplate();
   if (!template) return res.status(503).send("Template unavailable");
 
-  let seo = {
-    title: "ReelsPorn - Türkçe Reels Porno ve 18+ Video",
-    description: "ReelsPorn ile Türkçe reels porno, amatör videolar ve trend 18+ içerikleri hızlı keşfet.",
-    path: `${SITE_URL}/`,
-    image: `${SITE_URL}/content/hero-1.jpg`,
-    robots: "noindex,follow",
-  };
-
+  let seo, cards=[], labels=[];
   try {
     const catalog = await getCatalog();
-    if (type === "video") {
+    if (type === "section") {
+      if(!Object.hasOwn(sections,identifier))return res.status(404).send("Sayfa bulunamadı.");
+      const [title,description]=sections[identifier];
+      const path=SITE_URL+"/"+(identifier==="home"?"":identifier);
+      cards=catalog.filter(v=>inSection(identifier,v)).slice(0,36);
+      if(identifier!=="yasal-uyari")labels=[...new Set(cards.flatMap(itemTagSlugs))].slice(0,12);
+      seo={title,description,path,image:SITE_URL+"/content/hero-1.jpg",
+        jsonLd:{"@context":"https://schema.org","@type":identifier==="yasal-uyari"?"WebPage":"CollectionPage",name:title,description,url:path}};
+    } else if (type === "video") {
       const item = catalog.find(entry => entry && String(entry.id) === internalId(identifier))
         || catalog.find(entry => entry && String(entry.id) === identifier);
       if (!item) return res.status(404).send("Video bulunamadı.");
@@ -226,10 +205,21 @@ export default async function handler(req, res) {
         return res.status(301).end();
       }
       seo = buildVideoSeo(item);
+      labels=itemTagSlugs(item);
+      cards=catalog.filter(v=>v.id!==item.id).slice(0,10);
     } else {
       const slug = tagSlug(identifier);
-      if (slug) {
+      if(slug==="po")return res.status(410).send("Etiket kaldırıldı.");
+      if(oldTags.has(slug)){
+        res.setHeader("Location","/etiket/"+oldTags.get(slug));
+        return res.status(301).end();
+      }
+      if (!slug) return res.status(404).send("Etiket bulunamadı.");
+      {
         const items = catalog.filter((entry) => entry && itemTagSlugs(entry).includes(slug));
+        if(!items.length)return res.status(404).send("Etiket bulunamadı.");
+        cards=items.slice(0,36);
+        labels=[...new Set(catalog.flatMap(itemTagSlugs))].filter(t=>t!==slug).slice(0,12);
         seo = buildTagSeo(slug, items);
       }
     }
@@ -239,5 +229,11 @@ export default async function handler(req, res) {
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=30, must-revalidate");
-  return res.status(200).send(injectSeo(template, seo));
+  const link=(url,name)=>'<a style="color:inherit" href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a>';
+  const nav=Object.entries(sections).map(([k,[title]])=>link(k==="home"?"/":"/"+k,title.split(/ - | [|] /)[0]));
+  const tags=labels.map(t=>link("/etiket/"+t,"#"+tagLabelFromSlug(t)));
+  const list=cards.map(v=>"<li>"+link(videoPath(v),v.title)+"</li>").join("");
+  const body='<main style="background:#0c0912;color:#eee;padding:24px;min-height:100vh"><nav>'+nav.join(" · ")+'</nav><h1>'+escapeHtml(seo.title)+'</h1><p>'+escapeHtml(seo.description)+'</p>'+tags.join(" · ")+'<ul>'+list+'</ul></main>';
+  const html=injectSeo(template,seo).replace('<div id="root"></div>',()=>'<div id="root">'+body+'</div>');
+  return res.status(200).send(html);
 }
