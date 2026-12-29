@@ -1,3 +1,4 @@
+import { Comments } from "@/components/streamtr/Comments";
 import {videoSummary} from "@/lib/catalogSeo";
 import { internalId, publicId, videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
@@ -180,6 +181,7 @@ export default function Detail() {
 
           </div>
 
+          <Comments video={item.id}/>
           {related.length > 0 && (
             <section className="mt-6">
               <div className="mb-3 flex items-center justify-between">

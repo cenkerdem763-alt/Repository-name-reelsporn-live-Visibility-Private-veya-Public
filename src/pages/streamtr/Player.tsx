@@ -1,3 +1,4 @@
+import { Comments } from "@/components/streamtr/Comments";
 import { internalId, publicId, videoPath } from "@/lib/videoUrl";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -376,9 +377,9 @@ export default function Player() {
         {Number.isFinite(duration) && duration > 0 && <span className="tabular-nums">Süre: {fmt(duration)}</span>}
       </div>
     </section>
+    <Comments video={item.id}/>
     <ReviewedVideoList items={related} />
     </div>
     </div>
   );
 }
-

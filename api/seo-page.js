@@ -38,7 +38,7 @@ async function getTemplate() {
   const origins = [SITE_URL, process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null].filter(Boolean);
   for (const origin of origins) {
     try {
-      const response = await fetch(`${origin}/index.html`, { signal: AbortSignal.timeout(6000) });
+      const response = await fetch(`${origin}/app-shell.html`, { signal: AbortSignal.timeout(6000) });
       if (response.ok) {
         const html = await response.text();
         if (html.includes("</head>")) {
