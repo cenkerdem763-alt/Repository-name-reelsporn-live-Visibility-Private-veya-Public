@@ -56,3 +56,12 @@ export function tagHeading(slug,items){
  if(slug==="onlyfans")return "OnlyFans arşivi · "+count+" video | ReelsPorn";
  return label+" videoları ("+count+") | ReelsPorn";
 }
+
+export function hasSection(kind,items){
+ return kind==="home"||kind==="yasal-uyari"||items.some(v=>inSection(kind,v));
+}
+export function rankedTags(items){
+ const counts=new Map();
+ for(const item of items)for(const tag of itemTagSlugs(item))counts.set(tag,(counts.get(tag)||0)+1);
+ return Array.from(counts.entries()).sort(([a,n],[b,m])=>m-n||a.localeCompare(b,"tr"));
+}

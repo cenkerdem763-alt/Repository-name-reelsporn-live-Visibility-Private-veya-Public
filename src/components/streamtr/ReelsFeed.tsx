@@ -1,3 +1,4 @@
+import {inSection,rankedTags,itemTagSlugs,tagLabelFromSlug} from "@/lib/catalogSeo";
 import {CatalogLinks} from "./CatalogLinks";
 import { publicId } from "@/lib/videoUrl";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -15,10 +16,9 @@ import { compareNewest, isCatalogueDiscoverable, riskyDiscoveryLabel } from "@/l
 const MOBILE_QUERY = "(max-width: 767px)";
 const ALL = "Tümü";
 const GRID_PAGE_SIZE = 24;
-type FeedMode = "all" | "turkish" | "new" | "featured" | "short";
-const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"},{id:"short",label:"Kısa videolar"}];
+type FeedMode = "all" | "turkish" | "amateur" | "new" | "featured" | "short";
+const quickModes: ReadonlyArray<{id:FeedMode;label:string}> = [{id:"all",label:"Tümü"},{id:"turkish",label:"Türkçe"},{id:"amateur",label:"Amatör"},{id:"new",label:"Yeni"},{id:"featured",label:"Öne çıkanlar"},{id:"short",label:"Kısa videolar"}];
 const normalizeSearch = (value:string) => value.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i");
-const isTurkish = (item:Title) => [item.title,...item.genres].some(value => /\b(turk|turkce|turkish)\b/.test(normalizeSearch(value)));
 const isShort = (item:Title) => {const duration=(item.duration||"").trim();const parts=duration.split(":").map(Number);return normalizeSearch(duration)==="kisa video"||item.genres.some(g=>normalizeSearch(g)==="kisa video")||(/^\d{1,2}:\d{2}$/.test(duration)&&parts[0]*60+parts[1]<=180);};
 // Do not promote labels that indicate potentially unauthorized intimate material.
 const isMobileViewport = () => typeof window !== "undefined" && window.matchMedia(MOBILE_QUERY).matches;
@@ -27,6 +27,12 @@ const formatTime = (value: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
+function matchesMode(item:Title,mode:FeedMode) {
+ if(mode==="short")return isShort(item);
+ if(mode==="turkish")return inSection("turkce",item);
+ if(mode==="amateur")return inSection("amator",item);
+ return mode!=="featured"||item.featured;
+}
 export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false }: { items: Title[]; onLoadMore?: () => void; loadingMore?: boolean; canLoadMore?: boolean }) {
   const navigate = useNavigate();
   const [mobile, setMobile] = useState(isMobileViewport);
@@ -62,16 +68,15 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const playable = useMemo(() => items.filter(item=>hasPlayableSource(item)&&isCatalogueDiscoverable(item)), [items]);
-  const groups = useMemo(() => [ALL, ...new Set(playable.flatMap(item => item.genres).filter(value=>Boolean(value)&&!riskyDiscoveryLabel(value)))], [playable]);
+  const groups=useMemo(()=>rankedTags(playable).filter(([t])=>!riskyDiscoveryLabel(t)),[playable]);
+  const visibleModes=quickModes.filter(({id})=>id==="all"||playable.some(item=>matchesMode(item,id)));
   const catalogue = useMemo(() => {
     const q = normalizeSearch(searchQuery.trim());
     const discoveryActive = Boolean(q) || mode !== "all" || category !== ALL;
     const result = playable.filter(item =>
       (!discoveryActive || !riskyDiscoveryLabel(q)) &&
-      (category === ALL || item.genres.includes(category)) &&
-      (mode !== "featured" || item.featured) &&
-      (mode !== "turkish" || isTurkish(item)) &&
-      (mode !== "short" || isShort(item)) &&
+      (category === ALL || itemTagSlugs(item).includes(category)) &&
+      matchesMode(item,mode) &&
       (!q || [item.title, ...item.genres, item.description].some(value => normalizeSearch(value || "").includes(q)))
     );
     // The catalogue is received in newest-first order; stable year sorting preserves that order.
@@ -313,8 +318,8 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
         <div className="order-2 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 pb-[calc(3.75rem+env(safe-area-inset-bottom))] scrollbar-hide">
           <nav aria-label="Hızlı filtreler" className="sticky top-0 z-10 -mx-3 flex items-center gap-1.5 overflow-x-auto bg-[#0a080f] px-3 py-2 scrollbar-hide">
             <button type="button" onClick={()=>openFeed()} aria-label="Akışa geç" className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#a387dc]/30 bg-[#211a30] px-3 text-xs font-semibold text-[#c2adee]"><Play className="h-4 w-4" />Akış</button>
-            {quickModes.map(({id,label}) => <button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc] text-[#0a080f]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
-            {category!==ALL && <span className="shrink-0 rounded-full border border-[#a387dc]/30 bg-[#a387dc]/10 px-3 py-2 text-xs text-[#c2adee]">{displayVideoGenre(category)}</span>}
+            {visibleModes.map(({id,label}) => <button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");searchRef.current?.blur();}} className={`h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc] text-[#0a080f]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
+            {category!==ALL && <span className="shrink-0 rounded-full border border-[#a387dc]/30 bg-[#a387dc]/10 px-3 py-2 text-xs text-[#c2adee]">{tagLabelFromSlug(category)}</span>}
           </nav>
           <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
             {feed.slice(0, gridLimit).map((item) => isCatalogueDiscoverable(item) ? (
@@ -457,11 +462,11 @@ export function ReelsFeed({ items, onLoadMore, loadingMore, canLoadMore = false 
           <section role="dialog" aria-modal="true" aria-label="Filtreler" onClick={event => event.stopPropagation()} className="absolute inset-x-0 bottom-0 max-h-[78dvh] overflow-y-auto rounded-t-[24px] border-t border-white/15 bg-[#1a1525] px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-5">
             <div className="mb-5 flex items-center justify-between"><h2 className="text-lg font-bold">Filtreler</h2><button type="button" aria-label="Kapat" onClick={() => setSheet(false)} className="grid h-10 w-10 place-items-center rounded-full bg-white/10"><X className="h-5 w-5" /></button></div>
             <div className="mb-5 flex flex-wrap gap-2">
-              {quickModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");setSheet(false);}} className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc]/15 text-[#c8b4ef]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
+              {visibleModes.map(({id,label})=><button key={id} type="button" aria-pressed={mode===id&&category===ALL} onClick={()=>{setMode(id);setCategory(ALL);setSearchDraft("");setSearchQuery("");setSheet(false);}} className={`min-h-10 rounded-full border px-4 text-xs font-semibold transition ${mode===id&&category===ALL?"border-[#a387dc] bg-[#a387dc]/15 text-[#c8b4ef]":"border-white/10 bg-white/5 text-white/80"}`}>{label}</button>)}
             </div>
-            {groups.length>1&&<h3 className="mb-2 text-xs font-semibold text-white/50">Kategoriler</h3>}
+            {groups.length>0&&<h3 className="mb-2 text-xs font-semibold text-white/50">Etiketler</h3>}
             <div className="grid grid-cols-2 gap-2">
-              {groups.filter(group=>group!==ALL).map(group => <button type="button" key={group} aria-pressed={group === category && mode === "all"} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category && mode === "all" ? "border-[#a387dc]/50 bg-[#a387dc]/15 text-[#c2adee]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a387dc]" />{displayVideoGenre(group)}</button>)}
+              {groups.map(([group,count]) => <button type="button" key={group} aria-pressed={group === category && mode === "all"} onClick={() => { setMode("all");setCategory(group); setSheet(false); }} className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 py-3 text-left text-sm font-medium ${group === category && mode === "all" ? "border-[#a387dc]/50 bg-[#a387dc]/15 text-[#c2adee]" : "border-white/10 bg-white/5 text-white/80"}`}><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#a387dc]" />{tagLabelFromSlug(group)} ({count})</button>)}
             </div>
           </section>
         </div>

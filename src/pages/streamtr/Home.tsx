@@ -1,5 +1,5 @@
 import {CatalogLinks} from "@/components/streamtr/CatalogLinks";
-import {sections} from "@/lib/catalogSeo";
+import {sections,inSection} from "@/lib/catalogSeo";
 import { videoPath } from "@/lib/videoUrl";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -31,23 +31,9 @@ const categoryDescriptions: Record<string, string> = {
 
 const PAGE_SIZE = 24;
 
-function normalizeChip(value: string) {
-  return value.toLocaleLowerCase("tr");
-}
-
-function getItemsForChip(titles: Title[], chip: string) {
-  const normalized = normalizeChip(chip);
-
-  if (chip === WEEKLY_BEST_CHIP || chip === "Yeni") return [...titles].sort(compareNewest);
-  if (chip === "Öne çıkanlar") return titles.filter(item => item.featured).sort(compareNewest);
-
-  const filtered = titles.filter((item) =>
-    item.genres.some((genre) => normalizeChip(genre).includes(normalized)) ||
-    normalizeChip(item.rating).includes(normalized) ||
-    normalizeChip(item.title).includes(normalized)
-  );
-
-  return filtered;
+function getItemsForChip(titles:Title[],chip:string){
+  const kind=({"Türkçe Reels":"turkce","Amatör":"amator","Öne çıkanlar":"trend","Yeni":"yeni"} as Record<string,string>)[chip]||"home";
+  return titles.filter(item=>inSection(kind,item)).sort(compareNewest);
 }
 
 function VideoTile({ item }: { item: Title }) {
@@ -148,7 +134,7 @@ export default function Home() {
             <Link to={`/ara?filters=1${query.trim() ? "&q=" + encodeURIComponent(query.trim()) : ""}`} aria-label="Arama filtreleri" title="Arama filtreleri" className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-[#a387dc]/30 bg-[#211a30] text-[#c2adee] hover:bg-[#2a2140]"><SlidersHorizontal className="h-5 w-5" /></Link>
           </div>
           <nav aria-label="Video filtreleri" className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {categoryChips.map(chip => (
+            {categoryChips.filter(chip=>chip===WEEKLY_BEST_CHIP||getItemsForChip(visibleTitles,chip).length>0).map(chip => (
               <button key={chip} type="button" aria-pressed={selectedChip === chip} onClick={() => { setSelectedChip(chip); setSearchParams({}); }} className={`h-9 shrink-0 rounded-full border px-4 text-xs font-semibold transition md:text-sm ${selectedChip === chip ? "border-primary bg-primary text-white shadow-[0_8px_22px_rgba(121,83,185,.2)]" : "border-white/10 bg-white/[.055] text-zinc-300 hover:border-white/25 hover:bg-white/10 hover:text-white"}`}>{chip}</button>
             ))}
           </nav>

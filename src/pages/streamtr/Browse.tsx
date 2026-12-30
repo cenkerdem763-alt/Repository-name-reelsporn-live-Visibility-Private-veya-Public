@@ -1,4 +1,4 @@
-import {inSection} from "@/lib/catalogSeo";
+import {inSection,hasSection} from "@/lib/catalogSeo";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ContentCard } from "@/components/streamtr/ContentCard";
@@ -82,8 +82,8 @@ export default function Browse() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibleItems.map((t) => <ContentCard key={t.id} item={t} />)}
       </div>
-      {list.length === 0 && <p className="rounded-xl border border-white/10 bg-white/[.03] p-6 text-sm text-zinc-400">Bu kategoride henüz eşleşen video bulunmuyor. <Link to="/turkce" className="font-semibold text-primary hover:underline">Türkçe video kataloğunu incele</Link>.</p>}
-      <section className="mt-12 max-w-3xl space-y-4 rounded-2xl border border-white/10 bg-[#110e19] p-6"><h2 className="text-lg font-bold">{copy.heading} hakkında</h2>{copy.paragraphs.map(p => <p key={p} className="text-sm leading-7 text-zinc-400">{p}</p>)}<div className="flex flex-wrap gap-3 border-t border-white/10 pt-4 text-xs font-semibold">{Object.entries(labels).filter(([key]) => ["turkce","amator","trend","yeni"].includes(key) && key !== kind).map(([key, value]) => <Link key={key} to={`/${key}`} className="rounded-full border border-white/10 px-3 py-2 text-zinc-300 hover:border-primary/40 hover:text-white">{value}</Link>)}</div></section>
+      {list.length === 0 && <p className="rounded-xl border border-white/10 bg-white/[.03] p-6 text-sm text-zinc-400">Bu kategoride henüz eşleşen video bulunmuyor. <Link to="/" className="font-semibold text-primary hover:underline">Tüm videolara dön</Link>.</p>}
+      <section className="mt-12 max-w-3xl space-y-4 rounded-2xl border border-white/10 bg-[#110e19] p-6"><h2 className="text-lg font-bold">{copy.heading} hakkında</h2>{copy.paragraphs.map(p => <p key={p} className="text-sm leading-7 text-zinc-400">{p}</p>)}<div className="flex flex-wrap gap-3 border-t border-white/10 pt-4 text-xs font-semibold">{Object.entries(labels).filter(([key]) => ["turkce","amator","trend","yeni"].includes(key) && hasSection(key,titles) && key !== kind).map(([key, value]) => <Link key={key} to={`/${key}`} className="rounded-full border border-white/10 px-3 py-2 text-zinc-300 hover:border-primary/40 hover:text-white">{value}</Link>)}</div></section>
       {visibleCount < list.length && (
         <div className="mt-10 flex justify-center">
           <Button variant="secondary" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
@@ -95,4 +95,3 @@ export default function Browse() {
     </div>
   );
 }
-

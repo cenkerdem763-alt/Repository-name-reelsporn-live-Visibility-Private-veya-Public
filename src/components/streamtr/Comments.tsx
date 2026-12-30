@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, type FormEvent } from "react";
 import { MessageCircle, Flag, Reply } from "lucide-react";
 
-type Entry = {id:string;parent_id:string|null;nickname:string;body:string;created_at:string};
+type Entry = {automated?:boolean;id:string;parent_id:string|null;nickname:string;body:string;created_at:string};
 const base="https://reels-liveadmin.xyz/api/comments/";
 const field="block w-full min-w-0 rounded-xl border border-white/15 bg-black/25 px-3 py-3 text-base text-white placeholder:text-zinc-500 focus:outline-none focus:border-purple-400";
 
@@ -44,10 +44,12 @@ function Thread({id}:{id:string}){
    try{await post("/report/"+c.id,{});mark(old=>[...old,c.id]);msg("Yorum inceleme için bildirildi.")}
    catch{msg("Bildirim gönderilemedi. Tekrar dene.")}finally{wait(false)}
  }
+ const humanCount=rows.filter(r=>!r.automated).length;
  function row(c:Entry){
    return <article key={c.id} className="mt-3 min-w-0 rounded-xl bg-white/[0.035] px-4 py-3">
     <header className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-      <strong className="break-all text-sm text-zinc-100">{c.nickname}</strong>
+      <strong className="break-all text-sm text-zinc-100">{c.automated?c.nickname.split(" · ")[0]:c.nickname}</strong>
+      {c.automated&&<span className="rounded-full border border-purple-300/20 bg-purple-300/10 px-2 py-1 text-purple-200">Otomatik · Sohbet başlatıcı</span>}
       <time dateTime={c.created_at}>{new Date(c.created_at).toLocaleDateString("tr-TR")}</time>
       <button onClick={()=>report(c)} disabled={pending||reported.includes(c.id)} className="ml-auto inline-flex items-center gap-1 py-2"><Flag size={13}/>{reported.includes(c.id)?"Bildirildi":"Bildir"}</button>
     </header>
@@ -56,7 +58,7 @@ function Thread({id}:{id:string}){
    </article>
  }
  return <section aria-label="Yorumlar" className="mt-5 min-w-0 rounded-2xl border border-white/10 bg-[#110f16] p-4 text-white sm:p-5">
-   <h2 className="flex items-center gap-2 font-semibold"><MessageCircle size={18}/>Yorumlar {rows.length>0&&<span className="text-xs text-zinc-400">({rows.length})</span>}</h2>
+   <h2 className="flex items-center gap-2 font-semibold"><MessageCircle size={18}/>Yorumlar {humanCount>0&&<span className="text-xs text-zinc-400">({humanCount})</span>}</h2>
    <p className="mt-2 text-xs leading-5 text-zinc-400">Yorumlar onaydan sonra yayımlanır. Kişisel bilgi, bağlantı veya iletişim adresi paylaşma.</p>
    <form className="mt-4 space-y-3" onSubmit={send}>
     <input className={field} name="nickname" autoComplete="off" required minLength={2} maxLength={24} aria-label="Takma ad" placeholder="Takma ad"/>

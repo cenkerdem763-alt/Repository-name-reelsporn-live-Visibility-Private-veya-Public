@@ -1,4 +1,4 @@
-import {itemTagSlugs} from "../src/lib/catalogSeo.js";
+import {itemTagSlugs,hasSection} from "../src/lib/catalogSeo.js";
 import {videoPath} from "../src/lib/videoUrl.js";
 // Dynamic search-engine sitemap fed by the LiveAdmin public catalogue.
 const SITE_URL = "https://www.reelsporn.live";
@@ -31,7 +31,7 @@ const urlBlock = (loc, lastmod, priority, changefreq, image, title) =>
 export default async function handler(req, res) {
   if (!["GET","HEAD"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
   const today = new Date().toISOString().slice(0, 10);
-  const entries = STATIC_PAGES.map((page) => urlBlock(SITE_URL + page.path, today, page.priority, page.changefreq));
+  const entries = [];
   const tagDates = new Map();
 
   try {
@@ -45,7 +45,11 @@ export default async function handler(req, res) {
     if (!response.ok) throw Error("catalog");
     {
       const catalog = await response.json();
-      for (const item of Array.isArray(catalog) ? catalog : []) {
+      if(!Array.isArray(catalog))throw Error("catalog");
+      for(const page of STATIC_PAGES){
+        if(hasSection(page.path.slice(1)||"home",catalog))entries.push(urlBlock(SITE_URL+page.path,today,page.priority,page.changefreq));
+      }
+      for (const item of catalog) {
         if (!item?.id) continue;
         const lastmod = String(item.createdAt || "").slice(0, 10) || today;
         const image = item.poster || item.backdrop || item.thumbnail;

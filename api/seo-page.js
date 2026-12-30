@@ -1,4 +1,4 @@
-import {sections,tagHeading,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
+import {hasSection,sections,tagHeading,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
 import {videoPath, internalId, publicId} from "../src/lib/videoUrl.js";
 // Server-rendered meta tags & JSON-LD for shareable /video/:id and /etiket/:slug pages.
 // Crawlers and social previews receive real per-page metadata without executing JS.
@@ -184,9 +184,9 @@ export default async function handler(req, res) {
   const template = await getTemplate();
   if (!template) return res.status(503).send("Template unavailable");
 
-  let seo, cards=[], labels=[];
+  let seo, cards=[], labels=[], catalog=[];
   try {
-    const catalog = await getCatalog();
+    catalog = await getCatalog();
     if (type === "section") {
       if(!Object.hasOwn(sections,identifier))return res.status(404).send("Sayfa bulunamadı.");
       const [title,description]=sections[identifier];
@@ -230,7 +230,7 @@ export default async function handler(req, res) {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=30, must-revalidate");
   const link=(url,name)=>'<a style="color:inherit" href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a>';
-  const nav=Object.entries(sections).map(([k,[title]])=>link(k==="home"?"/":"/"+k,title.split(/ - | [|] /)[0]));
+  const nav=Object.entries(sections).filter(([k])=>hasSection(k,catalog)).map(([k,[title]])=>link(k==="home"?"/":"/"+k,title.split(/ - | [|] /)[0]));
   const tags=labels.map(t=>link("/etiket/"+t,"#"+tagLabelFromSlug(t)));
   const list=cards.map(v=>"<li>"+link(videoPath(v),v.title)+"</li>").join("");
   const body='<main style="background:#0c0912;color:#eee;padding:24px;min-height:100vh"><nav>'+nav.join(" · ")+'</nav><h1>'+escapeHtml(seo.title)+'</h1><p>'+escapeHtml(seo.description)+'</p>'+tags.join(" · ")+'<ul>'+list+'</ul></main>';
