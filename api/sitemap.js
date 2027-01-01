@@ -3,6 +3,7 @@ import {videoPath} from "../src/lib/videoUrl.js";
 // Dynamic search-engine sitemap fed by the LiveAdmin public catalogue.
 const SITE_URL = "https://www.reelsporn.live";
 const CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
+const ARCHIVES_URL = "https://reels-liveadmin.xyz/api/archives/public";
 
 const escapeXml = (value) =>
   String(value || "")
@@ -18,6 +19,7 @@ const STATIC_PAGES = [
   { path: "/yeni", priority: "0.9", changefreq: "daily" },
   { path: "/trend", priority: "0.8", changefreq: "daily" },
   { path: "/amator", priority: "0.8", changefreq: "daily" },
+  { path: "/arsivler", priority: "0.7", changefreq: "daily" },
   { path: "/yasal-uyari", priority: "0.3", changefreq: "monthly" },
 ];
 
@@ -47,7 +49,7 @@ export default async function handler(req, res) {
       const catalog = await response.json();
       if(!Array.isArray(catalog))throw Error("catalog");
       for(const page of STATIC_PAGES){
-        if(hasSection(page.path.slice(1)||"home",catalog))entries.push(urlBlock(SITE_URL+page.path,today,page.priority,page.changefreq));
+        if(page.path==="/arsivler"||hasSection(page.path.slice(1)||"home",catalog))entries.push(urlBlock(SITE_URL+page.path,today,page.priority,page.changefreq));
       }
       for (const item of catalog) {
         if (!item?.id) continue;
@@ -65,6 +67,30 @@ export default async function handler(req, res) {
     }
   } catch (error) {
     return res.status(503).send("Katalog geçici olarak kullanılamıyor.");
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const response = await fetch(ARCHIVES_URL, {
+      headers: { Origin: SITE_URL, Accept: "application/json" },
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    if (response.ok) {
+      const archives = await response.json();
+      let lastmod = today;
+      let cover;
+      for (const item of Array.isArray(archives) ? archives : []) {
+        const date = String(item?.createdAt || "").slice(0, 10);
+        if (date && date > lastmod) lastmod = date;
+        if (!cover && item?.cover) cover = item.cover;
+      }
+      const index = entries.findIndex((entry) => entry.includes(`${SITE_URL}/arsivler`));
+      if (index >= 0) entries[index] = urlBlock(`${SITE_URL}/arsivler`, lastmod, "0.7", "daily", cover, "ReelsPorn arşivleri");
+    }
+  } catch (error) {
+    console.error("Sitemap archives fetch:", error.message);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${entries.join("\n")}\n</urlset>\n`;

@@ -15,6 +15,7 @@ const Search = lazy(() => import("./pages/streamtr/Search"));
 const Listem = lazy(() => import("./pages/streamtr/Listem"));
 const Browse = lazy(() => import("./pages/streamtr/Browse"));
 const TagPage = lazy(() => import("./pages/streamtr/TagPage"));
+const Archives = lazy(() => import("./pages/streamtr/Archives"));
 const InfoPage = lazy(() => import("./pages/streamtr/InfoPage"));
 const LegalNotice = lazy(() => import("./pages/streamtr/LegalNotice"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
@@ -40,6 +41,7 @@ const App = () => (
                 <Route path="/video/:id" element={<Detail />} />
                 <Route path="/icerik/:id" element={<Detail />} />
                 <Route path="/etiket/:slug" element={<TagPage />} />
+                <Route path="/arsivler" element={<Archives />} />
                 <Route path="/ara" element={<Search />} />
                 <Route path="/listem" element={<Listem />} />
                 <Route path="/turkce" element={<Browse />} />

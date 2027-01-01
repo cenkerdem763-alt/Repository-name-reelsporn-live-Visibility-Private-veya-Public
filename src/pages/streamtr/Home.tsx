@@ -122,7 +122,10 @@ export default function Home() {
               <h1 className="text-[32px] font-black leading-tight tracking-tight text-white md:text-[42px]">18+ İçerik Kataloğu</h1>
               <p className="mt-2 text-sm leading-6 text-zinc-400">Türkçe etiketli yetişkin video kataloğunu keşfet.</p>
             </div>
-            <Link to="/yasal-uyari" className="hidden shrink-0 text-xs font-semibold text-zinc-500 transition hover:text-white lg:block">Yasal uyarı</Link>
+            <div className="hidden shrink-0 items-center gap-4 lg:flex">
+              <Link to="/arsivler" className="text-xs font-semibold text-zinc-400 transition hover:text-white">Arşivler</Link>
+              <Link to="/yasal-uyari" className="text-xs font-semibold text-zinc-500 transition hover:text-white">Yasal uyarı</Link>
+            </div>
           </div>
           <div className="flex max-w-[780px] items-center gap-2">
             <form onSubmit={(event) => { event.preventDefault(); navigate(query.trim() ? `/ara?q=${encodeURIComponent(query.trim())}` : "/ara"); }} role="search" className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border border-white/15 bg-[#171320] px-3 focus-within:border-[#a387dc]/70 focus-within:ring-2 focus-within:ring-[#a387dc]/15">

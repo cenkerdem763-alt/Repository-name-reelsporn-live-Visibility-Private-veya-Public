@@ -1,9 +1,10 @@
 import {hasSection,sections,tagHeading,inSection,itemTagSlugs,tagSlug,tagLabelFromSlug,tagDescription,videoSummary,oldTags} from "../src/lib/catalogSeo.js";
 import {videoPath, internalId, publicId} from "../src/lib/videoUrl.js";
-// Server-rendered meta tags & JSON-LD for shareable /video/:id and /etiket/:slug pages.
+// Server-rendered meta tags & JSON-LD for shareable /video/:id, /etiket/:slug and /arsivler pages.
 // Crawlers and social previews receive real per-page metadata without executing JS.
 const SITE_URL = "https://www.reelsporn.live";
 const CATALOG_URL = "https://reels-liveadmin.xyz/api/catalog";
+const ARCHIVES_URL = "https://reels-liveadmin.xyz/api/archives/public";
 
 const escapeHtml = (value) =>
   String(value ?? "")
@@ -18,7 +19,7 @@ const absoluteUrl = (value) => {
   return /^https?:\/\//i.test(value) ? value : `${SITE_URL}${value.startsWith("/") ? value : `/${value}`}`;
 };
 
-
+let archivesCache = { at: 0, data: [] };
 let templateCache = { at: 0, html: "" };
 
 async function getCatalog() {
@@ -31,6 +32,18 @@ async function getCatalog() {
   const data = await response.json();
   if (!Array.isArray(data)) throw Error("Invalid catalogue");
   return data;
+}
+
+async function getArchives() {
+  if (Date.now() - archivesCache.at < 10000) return archivesCache.data;
+  const response = await fetch(ARCHIVES_URL, {
+    headers: { Origin: SITE_URL, Accept: "application/json" },
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error(`Archives HTTP ${response.status}`);
+  const data = await response.json();
+  archivesCache = { at: Date.now(), data: Array.isArray(data) ? data : [] };
+  return archivesCache.data;
 }
 
 async function getTemplate() {
@@ -177,62 +190,110 @@ function buildTagSeo(slug, items) {
   };
 }
 
+function buildArchivesSeo(archives) {
+  const path = `${SITE_URL}/arsivler`;
+  const title = "Arşivler | ReelsPorn";
+  const description = `ReelsPorn'da yayınlanan fotoğraf ve video arşivlerini kapaklarıyla incele, GoFile klasöründen aç.${archives.length ? ` Şu an ${archives.length} arşiv yayında.` : ""}`;
+  const keywords = [ "Türkçe video arşivi", "fotoğraf arşivi", "GoFile arşiv", "ReelsPorn" ].join(", ");
+  const image = absoluteUrl(archives.find((item) => item?.cover)?.cover || "/content/hero-1.jpg");
+  return {
+    title,
+    description,
+    keywords,
+    path,
+    image,
+    type: "website",
+    robots: archives.length ? "index,follow" : "noindex,follow",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: title,
+          description,
+          url: path,
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: archives.length,
+            itemListElement: archives.slice(0, 24).map((item, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: item.title,
+              url: item.url,
+            })),
+          },
+        },
+        breadcrumb("Arşivler", path),
+      ],
+    },
+  };
+}
+
 export default async function handler(req, res) {
   if (!["GET","HEAD"].includes(req.method)) return res.status(405).json({ error: "Method not allowed" });
-  const type = ["tag","section"].includes(req.query.type) ? req.query.type : "video";
+  const type = ["tag","section","archives"].includes(req.query.type) ? req.query.type : "video";
   const identifier = String(type === "tag" ? req.query.slug || "" : req.query.id || "").trim();
   const template = await getTemplate();
   if (!template) return res.status(503).send("Template unavailable");
 
   let seo, cards=[], labels=[], catalog=[];
-  try {
-    catalog = await getCatalog();
-    if (type === "section") {
-      if(!Object.hasOwn(sections,identifier))return res.status(404).send("Sayfa bulunamadı.");
-      const [title,description]=sections[identifier];
-      const path=SITE_URL+"/"+(identifier==="home"?"":identifier);
-      cards=catalog.filter(v=>inSection(identifier,v)).slice(0,36);
-      if(identifier!=="yasal-uyari")labels=[...new Set(cards.flatMap(itemTagSlugs))].slice(0,12);
-      seo={title,description,path,image:SITE_URL+"/content/hero-1.jpg",
-        jsonLd:{"@context":"https://schema.org","@type":identifier==="yasal-uyari"?"WebPage":"CollectionPage",name:title,description,url:path}};
-    } else if (type === "video") {
-      const item = catalog.find(entry => entry && String(entry.id) === internalId(identifier))
-        || catalog.find(entry => entry && String(entry.id) === identifier);
-      if (!item) return res.status(404).send("Video bulunamadı.");
-      if (req.query.type === "legacy" || identifier !== publicId(item)) {
-        res.setHeader("Cache-Control", "no-store");
-        res.setHeader("Location", req.query.type === "watch" ? "/izle/" + encodeURIComponent(publicId(item)) : videoPath(item));
-        return res.status(301).end();
-      }
-      seo = buildVideoSeo(item);
-      labels=itemTagSlugs(item);
-      cards=catalog.filter(v=>v.id!==item.id).slice(0,10);
-    } else {
-      const slug = tagSlug(identifier);
-      if(slug==="po")return res.status(410).send("Etiket kaldırıldı.");
-      if(oldTags.has(slug)){
-        res.setHeader("Location","/etiket/"+oldTags.get(slug));
-        return res.status(301).end();
-      }
-      if (!slug) return res.status(404).send("Etiket bulunamadı.");
-      {
-        const items = catalog.filter((entry) => entry && itemTagSlugs(entry).includes(slug));
-        if(!items.length)return res.status(404).send("Etiket bulunamadı.");
-        cards=items.slice(0,36);
-        labels=[...new Set(catalog.flatMap(itemTagSlugs))].filter(t=>t!==slug).slice(0,12);
-        seo = buildTagSeo(slug, items);
-      }
+  if (type === "archives") {
+    try {
+      cards = (await getArchives()).slice(0, 24);
+    } catch (error) {
+      console.error("Archives fetch:", error.message);
     }
-  } catch (error) {
-    return res.status(503).send("Katalog geçici olarak kullanılamıyor.");
+    seo = buildArchivesSeo(cards);
+  } else {
+    try {
+      catalog = await getCatalog();
+      if (type === "section") {
+        if(!Object.hasOwn(sections,identifier))return res.status(404).send("Sayfa bulunamadı.");
+        const [title,description]=sections[identifier];
+        const path=SITE_URL+"/"+(identifier==="home"?"":identifier);
+        cards=catalog.filter(v=>inSection(identifier,v)).slice(0,36);
+        if(identifier!=="yasal-uyari")labels=[...new Set(cards.flatMap(itemTagSlugs))].slice(0,12);
+        seo={title,description,path,image:SITE_URL+"/content/hero-1.jpg",
+          jsonLd:{"@context":"https://schema.org","@type":identifier==="yasal-uyari"?"WebPage":"CollectionPage",name:title,description,url:path}};
+      } else if (type === "video") {
+        const item = catalog.find(entry => entry && String(entry.id) === internalId(identifier))
+          || catalog.find(entry => entry && String(entry.id) === identifier);
+        if (!item) return res.status(404).send("Video bulunamadı.");
+        if (req.query.type === "legacy" || identifier !== publicId(item)) {
+          res.setHeader("Cache-Control", "no-store");
+          res.setHeader("Location", req.query.type === "watch" ? "/izle/" + encodeURIComponent(publicId(item)) : videoPath(item));
+          return res.status(301).end();
+        }
+        seo = buildVideoSeo(item);
+        labels=itemTagSlugs(item);
+        cards=catalog.filter(v=>v.id!==item.id).slice(0,10);
+      } else {
+        const slug = tagSlug(identifier);
+        if(slug==="po")return res.status(410).send("Etiket kaldırıldı.");
+        if(oldTags.has(slug)){
+          res.setHeader("Location","/etiket/"+oldTags.get(slug));
+          return res.status(301).end();
+        }
+        if (!slug) return res.status(404).send("Etiket bulunamadı.");
+        {
+          const items = catalog.filter((entry) => entry && itemTagSlugs(entry).includes(slug));
+          if(!items.length)return res.status(404).send("Etiket bulunamadı.");
+          cards=items.slice(0,36);
+          labels=[...new Set(catalog.flatMap(itemTagSlugs))].filter(t=>t!==slug).slice(0,12);
+          seo = buildTagSeo(slug, items);
+        }
+      }
+    } catch (error) {
+      return res.status(503).send("Katalog geçici olarak kullanılamıyor.");
+    }
   }
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=30, must-revalidate");
   const link=(url,name)=>'<a style="color:inherit" href="'+escapeHtml(url)+'">'+escapeHtml(name)+'</a>';
-  const nav=Object.entries(sections).filter(([k])=>hasSection(k,catalog)).map(([k,[title]])=>link(k==="home"?"/":"/"+k,title.split(/ - | [|] /)[0]));
+  const nav=[...Object.entries(sections).filter(([k])=>hasSection(k,catalog)).map(([k,[title]])=>link(k==="home"?"/":"/"+k,title.split(/ - | [|] /)[0])), link("/arsivler","Arşivler")];
   const tags=labels.map(t=>link("/etiket/"+t,"#"+tagLabelFromSlug(t)));
-  const list=cards.map(v=>"<li>"+link(videoPath(v),v.title)+"</li>").join("");
+  const list=cards.map(v=>"<li>"+link(type==="archives"?v.url:videoPath(v),v.title)+"</li>").join("");
   const body='<main style="background:#0c0912;color:#eee;padding:24px;min-height:100vh"><nav>'+nav.join(" · ")+'</nav><h1>'+escapeHtml(seo.title)+'</h1><p>'+escapeHtml(seo.description)+'</p>'+tags.join(" · ")+'<ul>'+list+'</ul></main>';
   const html=injectSeo(template,seo).replace('<div id="root"></div>',()=>'<div id="root">'+body+'</div>');
   return res.status(200).send(html);

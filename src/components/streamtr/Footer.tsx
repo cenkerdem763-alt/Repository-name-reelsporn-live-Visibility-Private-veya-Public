@@ -38,6 +38,7 @@ const categoryLinks = [
   { label: "Amatör Reels", to: "/amator" },
   { label: "Trend Reels", to: "/trend" },
   { label: "Yeni 18+ Videolar", to: "/yeni" },
+  { label: "Arşivler", to: "/arsivler" },
 ];
 
 export function Footer() {

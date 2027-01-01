@@ -36,7 +36,8 @@ export function Navbar({ inFlow = false }: { inFlow?: boolean }) {
           </span>
         </Link>
 
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-2 md:gap-4">
+          <Link to="/arsivler" className={`hidden text-xs font-bold transition sm:inline-flex ${location.pathname === "/arsivler" ? "text-primary" : "text-zinc-400 hover:text-white"}`}>Arşivler</Link>
           {location.pathname !== "/" && (
             <button type="button" onClick={() => navigate("/ara")} aria-label="Video ara" className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-[#15111e] text-zinc-300 transition hover:border-primary/40 hover:text-white">
               <Search className="h-5 w-5" />

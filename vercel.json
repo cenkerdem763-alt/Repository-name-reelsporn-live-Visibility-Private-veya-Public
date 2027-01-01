@@ -45,6 +45,10 @@
       "destination": "/api/seo-page?type=tag&slug=:slug"
     },
     {
+      "source": "/arsivler",
+      "destination": "/api/seo-page?type=archives"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/app-shell.html"
     }
